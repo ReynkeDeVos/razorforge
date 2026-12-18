@@ -1,6 +1,6 @@
 # RazorForge demo and audio credits
 
-We recorded two saves in Ghostty with Zsh, Starship, tmux and LazyVim using Omarchy’s Gruvbox theme. The demo project uses a 42-column limit, autoformat and extra Razor highlighting. We animated the movement of the code between the actual before and after frames so you can follow the changes. The CLI time is from one run on two files.
+We recorded two saves in Ghostty with Zsh, Starship, tmux and LazyVim using Omarchy’s Gruvbox theme. The demo project uses a 42-column limit, autoformat and extra Razor highlighting. Each save cuts directly to the formatted buffer. The highlights point out what changed. The CLI time is from one run on two files.
 
 Both examples compiled with .NET 10 before and after formatting. On the [Razor example](../README.md#why-razorforge), RazorFmt 0.7.0 wrapped the button and formatted the method but left the click-handler lambda and inline CSS unchanged. We tested with `--split-code --wrap-attributes --max-line-length 42`.
 

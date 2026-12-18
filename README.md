@@ -6,7 +6,7 @@
 
 **Watch what changes on save.** Follow a Blazor click handler, inline CSS and a C# method as they reformat in place. Unmute for the mechanical keys and original soundtrack.
 
-https://github.com/user-attachments/assets/5253b1d6-2644-4dfc-815d-987b8d82c3b5
+https://github.com/user-attachments/assets/e47c4bb7-b288-43e7-8e78-f47edfc1fd4f
 
 [Demo and audio credits](docs/audio-credits.md)
 
