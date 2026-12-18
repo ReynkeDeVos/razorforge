@@ -216,10 +216,12 @@ razorforge check .    # CI exits 0 if clean, 1 for changes, 2 on error
 <summary><strong>Install with mise · Linux x64</strong></summary>
 
 ```sh
-mise use -g github:ReynkeDeVos/razorforge@0.1.6
+mise use -g github:ReynkeDeVos/razorforge
 ```
 
-Omit `-g` to pin the tool in this project.
+Replace `-g` with `--pin` to pin the resolved version in this project.
+
+By default, mise skips releases less than 24 hours old. If `minimum_release_age` hides every release, wait until one is eligible or append the exact `@version` shown in the error.
 
 </details>
 
