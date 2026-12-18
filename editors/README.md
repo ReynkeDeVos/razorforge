@@ -2,6 +2,8 @@
 
 The [quick installs](../README.md#set-up-your-editor) include a Linux x64 formatter. Use the instructions below for custom paths, existing configs or local builds.
 
+Save-time fixes cover formatting, including spacing, indentation and wrapping. Use your language server for semantic code actions. Since 0.1.6, editor buffers and file watchers respect `.razorforgeignore`.
+
 ## VS Code
 
 Install the VSIX for the workspace host via **Extensions → … → Install from VSIX…**. It includes the native executable. No CLI installation or path setting is needed. In a saved file, choose **Format Document With… → RazorForge**. The extension sends the current buffer, including unsaved edits, to the bundled executable. It leaves the document alone on failure, cancellation or concurrent edits.
@@ -17,7 +19,7 @@ node --test extension.test.js
 node package.js
 ```
 
-The last command runs VSCE locally and writes a file such as `razorforge-0.1.5-linux-x64.vsix`. For a custom Cargo target directory, pass the path to the host's release binary as the first argument to `package.js`. It never publishes the package.
+The last command runs VSCE locally and writes a file such as `razorforge-0.1.6-linux-x64.vsix`. For a custom Cargo target directory, pass the path to the host's release binary as the first argument to `package.js`. It never publishes the package.
 
 ## Manual CLI installation
 
@@ -35,6 +37,8 @@ On Windows use `cargo install --locked --path .` for the CLI. If your GUI editor
 ## LazyVim
 
 Copy [razorforge.lua](lazyvim/razorforge.lua) into `~/.config/nvim/lua/plugins/` and restart. Use `<leader>cf` or save with autoformat enabled. The [LazyVim integration](https://www.lazyvim.org/plugins/formatting) lets LazyVim control formatting and selects RazorForge for matching files, including web files. Remove language names in the snippet if you already use another formatter for those languages. Use this file alone, without the standalone Neovim setup.
+
+If you disabled automatic formatting globally, use `:lua vim.b.autoformat = true` in the current buffer, then save. For all buffers, set `vim.g.autoformat = true` in `lua/config/options.lua`. This also enables other formatters registered with LazyVim.
 
 ## Zed
 
@@ -62,7 +66,7 @@ The [built-in language list](https://github.com/helix-editor/helix/blob/25.07.1/
 
 ## IntelliJ IDEA and Rider
 
-For JetBrains 2026.3 on Linux x64, install the [plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.5/razorforge-jetbrains-0.1.5-linux-x64.zip) from disk. It registers a whole-file formatting service and **Tools → Format with RazorForge**. The plugin includes the formatter. To build locally, use JDK 25, run `cargo build --release --locked` and then `editors/jetbrains/package.sh /path/to/rider`. The ZIP is written to `target/`.
+For JetBrains 2026.3 on Linux x64, install the [plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.6/razorforge-jetbrains-0.1.6-linux-x64.zip) from disk. It registers a whole-file formatting service and **Tools → Format with RazorForge**. The plugin includes the formatter. To build locally, use JDK 25, run `cargo build --release --locked` and then `editors/jetbrains/package.sh /path/to/rider`. The ZIP is written to `target/`.
 
 ### File Watchers alternative
 

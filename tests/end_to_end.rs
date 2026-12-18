@@ -82,22 +82,37 @@ fn editorconfig_stdin_and_no_overwrite() {
     .unwrap();
     let name = "src/Space Name.cs";
     fs::write(root.join(name), "class Invalid{").unwrap();
-    let mut child = Command::new(env!("CARGO_BIN_EXE_razorforge"))
-        .current_dir(root)
-        .args(["--stdin-filepath", name])
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .unwrap();
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(b"class Demo{int x;}")
-        .unwrap();
-    let out = child.wait_with_output().unwrap();
-    assert!(out.status.success());
-    assert_eq!(out.stdout, b"class Demo {\r\n  int x;\r\n}");
+    let format_buffer = || {
+        let mut child = Command::new(env!("CARGO_BIN_EXE_razorforge"))
+            .current_dir(root)
+            .args(["--stdin-filepath", name])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(b"class Demo{int x;}")
+            .unwrap();
+        let out = child.wait_with_output().unwrap();
+        assert!(out.status.success());
+        out.stdout
+    };
+    assert_eq!(format_buffer(), b"class Demo {\r\n  int x;\r\n}");
+    fs::write(root.join(".razorforgeignore"), "/src/*.cs\n").unwrap();
+    assert_eq!(format_buffer(), b"class Demo{int x;}");
+    assert!(
+        Command::new(env!("CARGO_BIN_EXE_razorforge"))
+            .current_dir(root)
+            .args(["--write", name])
+            .status()
+            .unwrap()
+            .success()
+    );
+    fs::write(root.join("src/.razorforgeignore"), "!Space Name.cs\n").unwrap();
+    assert_eq!(format_buffer(), b"class Demo {\r\n  int x;\r\n}");
     let error = Command::new(env!("CARGO_BIN_EXE_razorforge"))
         .current_dir(root)
         .args(["--write", name])

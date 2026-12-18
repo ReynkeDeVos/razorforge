@@ -1,6 +1,6 @@
 [package]
 name = "razorforge"
-version = "0.1.5"
+version = "0.1.6"
 edition = "2024"
 description = "An opinionated Rust formatter for C#, Razor, Blazor, MSBuild and web files"
 repository = "https://github.com/ReynkeDeVos/razorforge"

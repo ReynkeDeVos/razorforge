@@ -4,7 +4,7 @@
   "description": "Format C#, Razor, .NET XML, YAML and web files with the bundled RazorForge executable.",
   "publisher": "razorforge",
   "repository": "https://github.com/ReynkeDeVos/razorforge",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Formatters"],
   "extensionKind": ["workspace"],

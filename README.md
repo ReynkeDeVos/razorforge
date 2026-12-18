@@ -4,11 +4,11 @@
 
 [Editor setup](#set-up-your-editor) · [CLI and CI](#cli-and-ci) · [Benchmarks](#how-fast-is-it) · [Releases](https://github.com/ReynkeDeVos/razorforge/releases)
 
-**Watch a Neovim save in 30 seconds.** Unmute the player for the mechanical keys, mouse clicks and original score.
+**Two saves and a clean check in 18 seconds.** Watch LazyVim format Razor and C# in Ghostty. Unmute for the mechanical keys and original soundtrack.
 
-https://github.com/user-attachments/assets/e9c41684-0fb8-4c5e-ad90-4b77290a728a
+https://github.com/user-attachments/assets/d681890f-357e-4e48-81b5-44581a922c12
 
-[Download the MP4](https://raw.githubusercontent.com/ReynkeDeVos/razorforge/8336e8c/docs/razorforge.mp4) · [Audio credits](docs/audio-credits.md)
+[Demo and audio credits](docs/audio-credits.md)
 
 ## Why RazorForge?
 
@@ -115,7 +115,7 @@ Check the OS, CPU and existing formatter settings first. Use the official
 release for this host and the README’s editor-specific setup. Avoid a
 separate CLI if the editor already bundles it. Preserve my settings, merge
 only the necessary entries and ask before replacing another formatter.
-Verify with a temporary .razor file. Do not reformat my project.
+Verify format on save with a temporary .razor file. Do not reformat my project.
 ```
 
 </details>
@@ -123,27 +123,27 @@ Verify with a temporary .razor file. Do not reformat my project.
 <details>
 <summary><strong>VS Code</strong></summary>
 
-[Download the VSIX](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.5/razorforge-0.1.5-linux-x64.vsix) → **Extensions → … → Install from VSIX…**. Or run
+[Download the VSIX](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.6/razorforge-0.1.6-linux-x64.vsix) → **Extensions → … → Install from VSIX…**. Or run
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.5/install.sh | sh -s -- vscode
+curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.6/install.sh | sh -s -- vscode
 ```
 
-Choose **Format Document With… → Configure Default Formatter… → RazorForge** for each language. [Enable format on save](editors/vscode/README.md).
+Choose **Format Document With… → Configure Default Formatter… → RazorForge** for each language. Turn on [Editor → Format On Save](editors/vscode/README.md).
 
 </details>
 
 <details>
 <summary><strong>Rider 2026.3</strong></summary>
 
-[Download the plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.5/razorforge-jetbrains-0.1.5-linux-x64.zip) and leave it zipped. In **Settings → Plugins → ⚙ → Install Plugin from Disk…**, select the ZIP. Use **Tools → Format with RazorForge**. [File Watchers](editors/README.md#intellij-idea-and-rider) are an alternative for automatic formatting on save.
+[Download the plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.6/razorforge-jetbrains-0.1.6-linux-x64.zip) and leave it zipped. In **Settings → Plugins → ⚙ → Install Plugin from Disk…**, select the ZIP. Use **Tools → Format with RazorForge**. [File Watchers](editors/README.md#intellij-idea-and-rider) are an alternative for automatic formatting on save.
 
 </details>
 
 <details>
 <summary><strong>IntelliJ IDEA 2026.3</strong></summary>
 
-[Download the plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.5/razorforge-jetbrains-0.1.5-linux-x64.zip) and leave it zipped. In **Settings → Plugins → ⚙ → Install Plugin from Disk…**, select the ZIP. Use **Tools → Format with RazorForge**. [File Watchers](editors/README.md#intellij-idea-and-rider) are an alternative for automatic formatting on save.
+[Download the plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.6/razorforge-jetbrains-0.1.6-linux-x64.zip) and leave it zipped. In **Settings → Plugins → ⚙ → Install Plugin from Disk…**, select the ZIP. Use **Tools → Format with RazorForge**. [File Watchers](editors/README.md#intellij-idea-and-rider) are an alternative for automatic formatting on save.
 
 </details>
 
@@ -151,7 +151,7 @@ Choose **Format Document With… → Configure Default Formatter… → RazorFor
 <summary><strong>Neovim 0.10+</strong></summary>
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.5/install.sh | sh -s -- nvim
+curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.6/install.sh | sh -s -- nvim
 ```
 
 Restart Neovim. Save a file or run `:RazorForge`. No plugin manager required. If you already use Conform, see the [manual setup](editors/README.md#neovim).
@@ -162,10 +162,10 @@ Restart Neovim. Save a file or run `:RazorForge`. No plugin manager required. If
 <summary><strong>LazyVim</strong></summary>
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.5/install.sh | sh -s -- lazyvim
+curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.6/install.sh | sh -s -- lazyvim
 ```
 
-Restart LazyVim and use `<leader>cf` or save with autoformat enabled. This uses LazyVim’s existing Conform setup. Skip the plain Neovim installer.
+Restart LazyVim and save with `:w`. If autoformat is off, run `:lua vim.b.autoformat = true` for this buffer. Use `<leader>cf` for a manual pass. This uses LazyVim’s Conform setup. Skip the plain Neovim installer.
 
 </details>
 
@@ -173,7 +173,7 @@ Restart LazyVim and use `<leader>cf` or save with autoformat enabled. This uses 
 <summary><strong>Zed</strong></summary>
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.5/install.sh | sh -s -- zed
+curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.6/install.sh | sh -s -- zed
 ```
 
 Restart Zed and save a file. Enable the [language extensions](editors/README.md#zed) you use. Razor files use HTML highlighting.
@@ -184,7 +184,7 @@ Restart Zed and save a file. Enable the [language extensions](editors/README.md#
 <summary><strong>Helix</strong></summary>
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.5/install.sh | sh -s -- helix
+curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.6/install.sh | sh -s -- helix
 ```
 
 Restart Helix and save a file or run `:format`. The built-in external formatter needs no plugin.
@@ -203,7 +203,7 @@ razorforge check .    # CI exits 0 if clean, 1 for changes, 2 on error
 <summary><strong>Install with mise · Linux x64</strong></summary>
 
 ```sh
-mise use -g github:ReynkeDeVos/razorforge@0.1.5
+mise use -g github:ReynkeDeVos/razorforge@0.1.6
 ```
 
 Omit `-g` to pin the tool in this project.
@@ -226,7 +226,7 @@ Uses the Linux x64 binary where available. Other hosts build from source.
 <summary><strong>Install with the shell script · Linux x64</strong></summary>
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.5/install.sh | sh -s -- cli
+curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.6/install.sh | sh -s -- cli
 ```
 
 Installs to `~/.local/bin`. Keep that directory on your PATH.
@@ -236,7 +236,7 @@ Installs to `~/.local/bin`. Keep that directory on your PATH.
 <details>
 <summary><strong>Download the binary · Linux x64</strong></summary>
 
-[Get the archive](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.5/razorforge-0.1.5-linux-x64.tar.gz) and [checksums](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.5/SHA256SUMS). Extract `razorforge` into a directory on your PATH.
+[Get the archive](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.6/razorforge-0.1.6-linux-x64.tar.gz) and [checksums](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.6/SHA256SUMS). Extract `razorforge` into a directory on your PATH.
 
 </details>
 
@@ -246,12 +246,19 @@ Installs to `~/.local/bin`. Keep that directory on your PATH.
 Requires stable Rust and a C compiler.
 
 ```sh
-cargo install --locked --git https://github.com/ReynkeDeVos/razorforge --tag v0.1.5
+cargo install --locked --git https://github.com/ReynkeDeVos/razorforge --tag v0.1.6
 ```
 
 </details>
 
 ## Project settings
+
+Keep snapshots and deliberate syntax errors out of format-on-save and CI with [`.razorforgeignore`](REFERENCE.md#cli). Put one Git-style pattern per line in the project root.
+
+```gitignore
+**/Snapshots/
+**/*.generated.cs
+```
 
 No config file is required. To start from a [preset](REFERENCE.md#presets-and-sorting), run `razorforge init --help`. Editors and CI share the same `.editorconfig`. [Sorting named JS and TS imports and exports](REFERENCE.md#presets-and-sorting) is opt-in.
 

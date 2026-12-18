@@ -217,6 +217,26 @@ fn replace(path: &Path, original: &[u8], output: &[u8]) -> Result<()> {
     Ok(())
 }
 
+// Editor buffers and file watchers bypass the directory walker.
+fn ignored_on_save(path: &Path) -> Result<bool> {
+    let path = std::path::absolute(path)?;
+    for dir in path.ancestors().skip(1) {
+        let file = dir.join(".razorforgeignore");
+        if !file.try_exists()? {
+            continue;
+        }
+        let (rules, error) = ignore::gitignore::Gitignore::new(&file);
+        if let Some(error) = error {
+            return Err(error.into());
+        }
+        let matched = rules.matched_path_or_any_parents(&path, false);
+        if !matched.is_none() {
+            return Ok(matched.is_ignore());
+        }
+    }
+    Ok(false)
+}
+
 fn process(path: &Path, args: &Cli) -> Result<Option<String>> {
     let bytes = if args.stdin_filepath.is_some() {
         io::read_to_string(io::stdin().lock())?.into_bytes()
@@ -224,6 +244,18 @@ fn process(path: &Path, args: &Cli) -> Result<Option<String>> {
         fs::read(path)?
     };
     let input = razorforge::decode(&bytes)?;
+    if (args.stdin_filepath.is_some()
+        || args
+            .paths
+            .binary_search_by(|p| p.as_path().cmp(path))
+            .is_ok())
+        && ignored_on_save(path)?
+    {
+        if args.verbose {
+            eprintln!("Ignored {} (.razorforgeignore)", path.display());
+        }
+        return Ok((!args.write && !args.diff && !args.check).then(|| input.into_owned()));
+    }
     let output = razorforge::format(path, &input, args.width)?;
     if args.verbose
         && let Some(reason) = razorforge::preserved_reason(path, &input)
@@ -353,6 +385,7 @@ fn run(mut args: Cli) -> Result<u8> {
             .build_global()?;
     }
 
+    args.paths.sort_unstable();
     let paths = match &args.stdin_filepath {
         Some(p) => vec![p.clone()],
         None => files(&args.paths)?,
