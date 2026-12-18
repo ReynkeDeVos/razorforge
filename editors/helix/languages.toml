@@ -1,0 +1,71 @@
+# Keep the built-in HTML and XML file associations intact.
+[[language]]
+name = "razor"
+scope = "text.html.razor"
+grammar = "html"
+file-types = ["razor", { glob = "*.cshtml" }]
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "dotnet-xml"
+scope = "text.xml.dotnet"
+grammar = "xml"
+file-types = ["csproj", "props", "targets", "fsproj", "vbproj", "slnx", "proj", "runsettings", "resx", "config"]
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "c-sharp"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "xml"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "html"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "javascript"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "typescript"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "jsx"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "tsx"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "json"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "jsonc"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "css"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "scss"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }

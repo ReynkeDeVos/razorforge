@@ -1,0 +1,38 @@
+<TaskOptionsList>
+  <TaskOptions isEnabled="true">
+    <option name="name" value="RazorForge .cs" />
+    <option name="fileExtension" value="cs" />
+    <option name="program" value="razorforge" />
+    <option name="arguments" value="--write &quot;$FilePath$&quot;" />
+    <option name="workingDir" value="$FileDir$" />
+    <option name="output" value="$FilePath$" />
+    <option name="immediateSync" value="false" />
+    <option name="runOnExternalChanges" value="false" />
+    <option name="trackOnlyRoot" value="false" />
+    <option name="scopeName" value="Project Files" />
+  </TaskOptions>
+  <TaskOptions isEnabled="true">
+    <option name="name" value="RazorForge .razor" />
+    <option name="fileExtension" value="razor" />
+    <option name="program" value="razorforge" />
+    <option name="arguments" value="--write &quot;$FilePath$&quot;" />
+    <option name="workingDir" value="$FileDir$" />
+    <option name="output" value="$FilePath$" />
+    <option name="immediateSync" value="false" />
+    <option name="runOnExternalChanges" value="false" />
+    <option name="trackOnlyRoot" value="false" />
+    <option name="scopeName" value="Project Files" />
+  </TaskOptions>
+  <TaskOptions isEnabled="true">
+    <option name="name" value="RazorForge .cshtml" />
+    <option name="fileExtension" value="cshtml" />
+    <option name="program" value="razorforge" />
+    <option name="arguments" value="--write &quot;$FilePath$&quot;" />
+    <option name="workingDir" value="$FileDir$" />
+    <option name="output" value="$FilePath$" />
+    <option name="immediateSync" value="false" />
+    <option name="runOnExternalChanges" value="false" />
+    <option name="trackOnlyRoot" value="false" />
+    <option name="scopeName" value="Project Files" />
+  </TaskOptions>
+</TaskOptionsList>

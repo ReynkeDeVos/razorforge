@@ -1,0 +1,69 @@
+# RazorForge reference
+
+## CLI
+
+Build with stable Rust, Cargo and a C compiler for the Tree-sitter grammars.
+
+```sh
+cargo install --locked --path .
+razorforge Pages/Counter.razor             # print the result
+razorforge --diff .                        # preview changes
+razorforge --write .                       # format in place
+razorforge --check .                       # verify in CI
+razorforge --width 80 --stdin-filepath Pages/Counter.razor < Pages/Counter.razor
+```
+
+Check and diff exit with **0** for clean, **1** for changes and **2** for errors. Standard input never writes to the named file. Directory scans respect Git ignore rules and `.razorforgeignore`. They skip hidden entries, symlinks, common generated suffixes, minified JS/CSS, `bin`, `obj`, `target`, `dist`, `node_modules` and `wwwroot/lib`. An explicit path bypasses scan exclusions. Independent files run in parallel. Each changed file is replaced separately, so a failed batch can still update other files. Preview the first run in a clean checkout.
+
+## Formatting
+
+The preferred width is 100 columns. Long calls and component attributes break across lines. An indivisible token, comment, string or expression can exceed the target.
+
+| Files | Behavior |
+| --- | --- |
+| C# and scripts | Four spaces, Allman braces, wrapping for calls, parameters, initializers, chains and expressions. Parsed C# is checked again after changes for syntax and token preservation. |
+| Razor and CSHTML | Four spaces, HTML nesting and attribute wrapping, C# blocks, expressions, control flow and plain JS/CSS blocks. Mixed content and whitespace-sensitive regions receive conservative handling. |
+| XML, MSBuild, XAML and resources | Two spaces. Preserves namespace declarations, values, mixed content, CDATA and `xml:space="preserve"`. |
+| HTML, CSS, SCSS, JS, TS, JSX, TSX, JSON and JSONC | Two spaces and LF. JavaScript and TypeScript prefer double quotes, semicolons, parentheses on arrow parameters and trailing commas in multiline lists. Common .NET appsettings files allow JSON comments. |
+
+The defaults follow [CSharpier](https://csharpier.com/docs/Configuration) and [Oxfmt](https://oxc.rs/docs/guide/usage/formatter/config-file-reference). Output can differ. The C# and Razor printers use Tree-sitter, XML uses roxmltree, and the web printers use dprint, Malva and markup_fmt. See the [extension list](src/lib.rs) and [editor setup](editors/README.md).
+
+## EditorConfig
+
+No configuration is required. The nearest matching settings win, including nested sections and globs. A CLI width overrides `max_line_length`.
+
+```ini
+root = true
+
+[*]
+max_line_length = 100
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+
+[*.{cs,csx,razor,cshtml}]
+indent_size = 4
+csharp_new_line_before_open_brace = all
+
+[*.{razor,cshtml}]
+razorforge_wrap_attributes = true
+```
+
+Supported properties include `tab_width`, `end_of_line`, `charset` (UTF-8 BOM handling), `max_line_length` (10–1000000, or `off` for a high limit), and the settings above. C# supports selected [spacing and newline options](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/style-rules/csharp-formatting-options) for braces (all/none), else, catch, finally, commas, casts, operators, control keywords, calls, declarations and brackets. [The settings reader](src/config.rs) lists all recognized keys. Other options are ignored.
+
+## Limits
+
+This is an early release. Unsupported or incomplete syntax can fail formatting. Interpolated strings and conditional compilation sections can retain their original layout. Razor files with `@preservewhitespace true` skip layout changes. Ambiguous embedded scripts and styles can be preserved as written. Check rendered pages where whitespace matters. Inputs must be UTF-8. XML DTDs are unsupported. Atomic replacements preserve file permissions, but can change ownership and extended metadata.
+
+## Development
+
+```sh
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo build --release --locked
+node --test editors/vscode/extension.test.js
+node editors/vscode/package.js
+```
+
+Packaging needs Node and aube. Run it on each target platform. It copies the local release executable into a platform-specific VSIX without publishing it. The CLI and VSIX are build outputs and are excluded from Git.

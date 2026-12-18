@@ -1,0 +1,194 @@
+use razorforge::format;
+use std::{
+    fs,
+    io::Write,
+    process::{Command, Stdio},
+};
+use tempfile::tempdir;
+
+fn stable(name: &str, input: &str) -> String {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join(name);
+    let output = format(&path, input, None).unwrap();
+    assert_eq!(format(&path, &output, None).unwrap(), output, "{name}");
+    output
+}
+
+#[test]
+fn web_defaults() {
+    assert!(!stable("test.js", "if(x) returnValue();").contains('{'));
+    for (name, input, expected) in [
+        (
+            "test.js",
+            "const hello=x=>'Hello '+x",
+            r#"const hello = (x) => "Hello " + x;"#,
+        ),
+        ("test.ts", "let x:number=1", "let x: number = 1;"),
+        (
+            "test.jsx",
+            "const A=()=> <p>Hi</p>",
+            "const A = () => <p>Hi</p>;",
+        ),
+        (
+            "test.tsx",
+            "const A=(x:string)=> <p>{x}</p>",
+            "const A = (x: string) => <p>{x}</p>;",
+        ),
+        ("test.json", r#"{"a":1}"#, r#"{ "a": 1 }"#),
+        ("test.css", ".x{color:red}", ".x {\n  color: red;\n}"),
+        (
+            "test.html",
+            "<script>const a=1;</script>",
+            "<script>\n  const a = 1;\n</script>",
+        ),
+    ] {
+        assert_eq!(stable(name, input), format!("{expected}\n"), "{name}");
+    }
+}
+
+#[test]
+fn xml_data_and_attributes() {
+    let text = r#"<?xml version="1.0"?><Project Sdk="Microsoft.NET.Sdk"><ItemGroup><PackageReference Include="A" Version="1"/></ItemGroup><Name>a &amp; <B/> b</Name><Doc xml:space="preserve">  <X/> </Doc></Project>"#;
+    let out = stable("App.csproj", text);
+    assert!(out.contains("\n  <ItemGroup>\n    <PackageReference"));
+    assert!(out.contains("a &amp; <B/> b"));
+    assert!(out.contains("  <X/> "));
+    assert_eq!(
+        stable(
+            "App.xml",
+            "<?xml-stylesheet type='text/xsl' href='a.xsl'?><Doc/>"
+        ),
+        "<?xml-stylesheet type='text/xsl' href='a.xsl'?>\n<Doc />\n"
+    );
+    assert!(stable("App.resx", "<A><![CDATA[  <x/> ]]></A>").contains("<![CDATA[  <x/> ]]>"));
+}
+
+#[test]
+fn wrap_both_languages() {
+    let call = "userService.CreateUser(firstName, lastName, emailAddress, phoneNumber, postalAddress, preferredLanguage);";
+    let method = format!("void Save(){{{call}}}");
+    let tag = r#"<button class="primary-button" title="Save changes to your profile" disabled="@isSaving" @onclick="Save">Save</button>"#;
+    let component = stable("Test.razor", &format!("{tag}\n@code {{ {method} }}"));
+    assert!(component.contains("<button\n    class="), "{component}");
+    let class = stable("Test.cs", &format!("class Foo {{ {method} }}"));
+    assert!(class.contains("CreateUser(\n            firstName,"));
+    assert!(component.ends_with(&class["class Foo".len()..]));
+}
+
+#[test]
+fn editorconfig_stdin_and_no_overwrite() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir(root.join("src")).unwrap();
+    fs::write(
+        root.join(".editorconfig"),
+        "root=true\n[*.{cs,razor}]\nindent_size=2\nend_of_line=crlf\n",
+    )
+    .unwrap();
+    fs::write(
+        root.join("src/.editorconfig"),
+        "[*.cs]\ncsharp_new_line_before_open_brace=none\ninsert_final_newline=false\n",
+    )
+    .unwrap();
+    let name = "src/Space Name.cs";
+    fs::write(root.join(name), "class Invalid{").unwrap();
+    let mut child = Command::new(env!("CARGO_BIN_EXE_razorforge"))
+        .current_dir(root)
+        .args(["--stdin-filepath", name])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"class Demo{int x;}")
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success());
+    assert_eq!(out.stdout, b"class Demo {\r\n  int x;\r\n}");
+    let error = Command::new(env!("CARGO_BIN_EXE_razorforge"))
+        .current_dir(root)
+        .args(["--write", name])
+        .output()
+        .unwrap();
+    assert_eq!(error.status.code(), Some(2));
+    assert_eq!(
+        fs::read_to_string(root.join(name)).unwrap(),
+        "class Invalid{"
+    );
+}
+
+#[test]
+fn cli_ci_contract() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    fs::write(root.join(".razorforgeignore"), "skip.cs\n").unwrap();
+    for file in ["skip.cs", "Auto.g.cs", "ok.cs"] {
+        fs::write(root.join(file), "class C{int x;}").unwrap();
+    }
+    let run = |mode| {
+        Command::new(env!("CARGO_BIN_EXE_razorforge"))
+            .current_dir(root)
+            .args([mode, "."])
+            .output()
+            .unwrap()
+    };
+    let checked = run("--check");
+    assert_eq!(checked.status.code(), Some(1));
+    assert_eq!(
+        String::from_utf8(checked.stdout).unwrap().lines().count(),
+        1
+    );
+    assert!(
+        String::from_utf8(run("--diff").stdout)
+            .unwrap()
+            .contains("+class C")
+    );
+    assert_eq!(
+        fs::read_to_string(root.join("ok.cs")).unwrap(),
+        "class C{int x;}"
+    );
+    assert!(run("--write").status.success());
+    assert!(run("--check").status.success());
+    assert_eq!(
+        fs::read_to_string(root.join("skip.cs")).unwrap(),
+        "class C{int x;}"
+    );
+}
+
+#[test]
+fn editorconfig_csharp_spacing() {
+    let dir = tempdir().unwrap();
+    fs::write(
+        dir.path().join(".editorconfig"),
+        "root = true
+[*.cs]
+csharp_space_before_comma = true
+csharp_space_after_cast = true
+csharp_space_between_method_call_name_and_opening_parenthesis = true
+csharp_space_between_method_declaration_name_and_open_parenthesis = true
+csharp_space_between_method_call_parameter_list_parentheses = true
+csharp_space_between_method_declaration_parameter_list_parentheses = true
+csharp_space_between_square_brackets = true
+csharp_new_line_before_catch = false
+csharp_new_line_before_finally = false
+",
+    )
+    .unwrap();
+    let output = format(
+        &dir.path().join("Demo.cs"),
+        "class C{void Go(int n){try{F((int)x,a[n]);} catch{} finally{}}}",
+        None,
+    )
+    .unwrap();
+    for token in [
+        "Go ( int n )",
+        "F ( (int) x , a[ n ] )",
+        "} catch",
+        "} finally",
+    ] {
+        assert!(output.contains(token), "{output}");
+    }
+}

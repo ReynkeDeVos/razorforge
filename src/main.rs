@@ -1,0 +1,203 @@
+use anyhow::{Context, Result, bail, ensure};
+use clap::Parser;
+use ignore::WalkBuilder;
+use rayon::prelude::*;
+use similar::TextDiff;
+use std::{
+    fs,
+    io::{self, Write},
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
+
+#[derive(Parser)]
+#[command(
+    version,
+    about = "Format .NET, Razor and web files. A single input prints to stdout by default."
+)]
+struct Cli {
+    /// Files or directories. Directories require --write, --check or --diff.
+    #[arg(
+        required_unless_present = "stdin_filepath",
+        conflicts_with = "stdin_filepath"
+    )]
+    paths: Vec<PathBuf>,
+    /// Read stdin, resolving file type and .editorconfig relative to this filename.
+    #[arg(long, value_name = "PATH", conflicts_with = "write")]
+    stdin_filepath: Option<PathBuf>,
+    /// Replace changed files atomically.
+    #[arg(long, group = "mode")]
+    write: bool,
+    /// List unformatted paths. Exit 1 for changes, 2 for errors.
+    #[arg(long, group = "mode")]
+    check: bool,
+    /// Print a unified diff, using the same exit status as --check.
+    #[arg(long, group = "mode")]
+    diff: bool,
+    /// Override the preferred line width (default 100).
+    #[arg(long)]
+    width: Option<usize>,
+}
+
+fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
+    let mut files = Vec::new();
+    for path in paths {
+        let kind = fs::symlink_metadata(path)
+            .with_context(|| path.display().to_string())?
+            .file_type();
+        if kind.is_file() {
+            ensure!(
+                razorforge::supported(path),
+                "unsupported file: {}",
+                path.display()
+            );
+            files.push(path.clone());
+            continue;
+        }
+        ensure!(
+            kind.is_dir(),
+            "expected regular file or directory: {}",
+            path.display()
+        );
+        let mut walker = WalkBuilder::new(path);
+        walker
+            .require_git(false)
+            .add_custom_ignore_filename(".razorforgeignore");
+        walker.filter_entry(|e| {
+            e.depth() == 0
+                || !e.path().ends_with("wwwroot/lib")
+                    && !matches!(
+                        e.file_name().to_str(),
+                        Some("bin" | "obj" | "node_modules" | "target" | "dist")
+                    )
+        });
+        for item in walker.build() {
+            let item = item?;
+            if !item.file_type().is_some_and(|t| t.is_file()) || !razorforge::supported(item.path())
+            {
+                continue;
+            }
+            let name = item.file_name().to_string_lossy().to_lowercase();
+            if [
+                ".g.cs",
+                ".g.i.cs",
+                ".designer.cs",
+                ".generated.cs",
+                ".g.razor",
+                ".g.cshtml",
+                ".min.js",
+                ".min.css",
+            ]
+            .iter()
+            .any(|s| name.ends_with(s))
+            {
+                continue;
+            }
+            files.push(item.into_path());
+        }
+    }
+    files.sort_unstable();
+    files.dedup();
+    ensure!(!files.is_empty(), "no supported files found");
+    Ok(files)
+}
+
+fn replace(path: &Path, original: &str, output: &str) -> Result<()> {
+    let meta = fs::symlink_metadata(path)?;
+    ensure!(
+        meta.is_file() && !meta.permissions().readonly(),
+        "refusing to overwrite non-file or read-only file"
+    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        ensure!(meta.nlink() == 1, "refusing to replace a hard link");
+    }
+    let mut file = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
+    file.write_all(output.as_bytes())?;
+    file.as_file().set_permissions(meta.permissions())?;
+    ensure!(
+        fs::read(path)? == original.as_bytes(),
+        "file changed while formatting"
+    );
+    file.persist(path)?;
+    Ok(())
+}
+
+fn process(path: &Path, args: &Cli) -> Result<Option<String>> {
+    let input = if args.stdin_filepath.is_some() {
+        io::read_to_string(io::stdin().lock())?
+    } else {
+        fs::read_to_string(path)?
+    };
+    let output = razorforge::format(path, &input, args.width)?;
+    if !args.check && !args.write && !args.diff {
+        return Ok(Some(output));
+    }
+    if input == output {
+        return Ok(None);
+    }
+    if args.write {
+        replace(path, &input, &output)?;
+        Ok(None)
+    } else if args.diff {
+        let name = path.display().to_string();
+        Ok(Some(
+            TextDiff::from_lines(&input, &output)
+                .unified_diff()
+                .header(&name, &name)
+                .to_string(),
+        ))
+    } else {
+        Ok(Some(format!("{}\n", path.display())))
+    }
+}
+
+fn run(args: Cli) -> Result<u8> {
+    let paths = match &args.stdin_filepath {
+        Some(p) => vec![p.clone()],
+        None => files(&args.paths)?,
+    };
+    if !args.write
+        && !args.check
+        && !args.diff
+        && (paths.len() != 1 || args.paths.first().is_some_and(|p| p.is_dir()))
+    {
+        bail!("choose --check, --diff or --write for multiple files or directories");
+    }
+    let format_one =
+        |path: &PathBuf| process(path, &args).with_context(|| path.display().to_string());
+    let results: Vec<_> = if paths.len() < 4 {
+        paths.iter().map(format_one).collect()
+    } else {
+        paths.par_iter().map(format_one).collect()
+    };
+    let mut status = 0;
+    let mut stdout = io::stdout().lock();
+    for result in results {
+        match result {
+            Err(e) => {
+                eprintln!("razorforge: {e:#}");
+                status = 2;
+            }
+            Ok(Some(s)) => {
+                stdout.write_all(s.as_bytes())?;
+                if args.check || args.diff {
+                    status = status.max(1);
+                }
+            }
+            Ok(None) => (),
+        }
+    }
+    Ok(status)
+}
+
+fn main() -> ExitCode {
+    match run(Cli::parse()) {
+        Ok(status) => ExitCode::from(status),
+        Err(e) => {
+            eprintln!("razorforge: {e:#}");
+            ExitCode::from(2)
+        }
+    }
+}
