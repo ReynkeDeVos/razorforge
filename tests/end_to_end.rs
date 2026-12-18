@@ -510,3 +510,96 @@ fn web_config_comments_and_css_escapes() {
         );
     }
 }
+
+#[test]
+fn conditional_templates_keep_branch_boundaries_and_validate_every_view() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let json = root.join("launchSettings.json");
+    let router = root.join("Routes.razor");
+    let input = r#"{
+"profiles":{
+//#if (Http)
+"http":{
+"url":"http://localhost"
+//#if (Https)
+},
+//#else
+}
+//#endif
+//#endif
+//#if (Https)
+"https":{}
+ //#endif
+}
+}"#;
+    assert!(format(&json, input, None).is_err());
+    fs::create_dir(root.join(".template.config")).unwrap();
+    fs::write(root.join(".template.config/template.json"), "{}").unwrap();
+    let out = format(&json, input, None).unwrap();
+    assert!(out.contains("      \"url\": \"http://localhost\""));
+    assert!(out.contains("//#if (Https)\n    },\n//#else\n    }"));
+    assert_eq!(format(&json, &out, None).unwrap(), out);
+    for broken in [
+        input.replace("\"https\":{}", "\"https\":"),
+        input.replace("//#else\n", "//#else\n//#else\n"),
+        input.replace("//#endif", ""),
+    ] {
+        assert!(format(&json, &broken, None).is_err());
+    }
+    let raw =
+        "{\n////#if (Auth)\n///*\nHelp text.\n//*/\n//  \"x\":1,\n////#endif\n\"key\":true\n}";
+    let out = format(&json, raw, None).unwrap();
+    assert!(out.contains("///*\nHelp text.\n//*/\n//  \"x\":1,"));
+    assert!(out.contains("  \"key\": true"));
+    let input = "@*#if (Auth)\n<Router AppAssembly=\"a\" NotFoundPage=\"b\">\n##else\n<Router AppAssembly=\"c\">\n##endif*@\n<Found />\n</Router>";
+    let out = format(&router, input, Some(32)).unwrap();
+    assert!(out.contains("<Router\n    AppAssembly=\"a\""));
+    assert!(out.contains("##endif*@\n    <Found />\n</Router>"));
+    assert_eq!(format(&router, &out, Some(32)).unwrap(), out);
+    assert!(
+        format(
+            &router,
+            &input.replace("<Router AppAssembly=\"c\">", "<Bad>"),
+            None
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn disabled_simple_csharp_branch_is_preserved() {
+    let disabled = "#if OPTIONAL_FEATURE\n    void Test() { Call(; }\n#endif";
+    let out = stable(
+        "Feature.cs",
+        &format!("class C {{\n{disabled}\nvoid Run(){{Go();}}\n}}"),
+    );
+    assert!(out.contains(disabled));
+    assert!(out.contains("        Go();"));
+    for input in [
+        format!("#define OPTIONAL_FEATURE\n{disabled}"),
+        disabled.replace("OPTIONAL_FEATURE", "true"),
+        format!("{disabled}\nclass Bad{{"),
+        disabled.replace("#endif", ""),
+    ] {
+        assert!(format("Bad.cs".as_ref(), &input, None).is_err());
+    }
+}
+
+#[test]
+fn preserve_non_source_files_without_bypassing_syntax_errors() {
+    for (name, data) in [
+        ("Args.config", "-Foo one\r\n-Bar \"two words\""),
+        ("Empty.config", ""),
+        (
+            "Snapshot.Encoded.html",
+            "<p>  HtmlEncode[[<not-a-tag>]]  </p>",
+        ),
+    ] {
+        assert_eq!(stable(name, data), data);
+    }
+    assert!(format("Bad.config".as_ref(), "<open>", None).is_err());
+    assert!(format("Bad.Encoded.html".as_ref(), "<open>", None).is_err());
+    assert!(format("Page.cshtml".as_ref(), "@{\n<span>\n}\n</span>", None).is_err());
+    assert!(format("Root.cs".as_ref(), "class C;\n}", None).is_err());
+}

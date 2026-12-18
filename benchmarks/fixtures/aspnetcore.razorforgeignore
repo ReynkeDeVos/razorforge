@@ -1,0 +1,2 @@
+# ErrorPageTests expects a Razor parser error here.
+/src/Mvc/test/WebSites/ErrorPageMiddlewareWebSite/Views/ErrorPageMiddleware/ParserError.cshtml

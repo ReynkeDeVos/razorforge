@@ -1,0 +1,2 @@
+# Extra closing brace tests the compiler error path.
+/test/OrchardCore.Tests.Modules/Errors.OrchardCoreModules.TwoPlus/Root.cs

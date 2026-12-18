@@ -115,6 +115,50 @@ fn check_template(parser: &mut Parser, src: &str, input: &str, root: Node) -> Re
     Ok(())
 }
 
+// With no project defines, a simple #if SYMBOL branch is inactive. Only
+// shield complete, unnested branches whose directives the C# parser recognized.
+// A block-comment surrogate keeps the span atomic when printing the original.
+fn inactive_regions(src: &str, tree: &Tree) -> Option<String> {
+    if !src.contains("#if ") || src.contains("#define") {
+        return None;
+    }
+    let mut masked = None;
+    let mut begin = None;
+    let mut pos = 0;
+    for line in src.split_inclusive('\n') {
+        pos += line.len();
+        let text = line.trim_start();
+        let start = pos - text.len();
+        if !text.starts_with('#') {
+            continue;
+        }
+        let hash = tree
+            .root_node()
+            .descendant_for_byte_range(start, start + 1)?;
+        if hash.kind() != "#" {
+            continue;
+        }
+        let previous = begin.take();
+        if let Some(name) = text.trim_end().strip_prefix("#if ") {
+            if name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
+                && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
+                && !matches!(name, "true" | "false")
+                && hash.next_sibling()?.kind() == "preproc_if"
+            {
+                begin = Some(start);
+            }
+        } else if text.trim_end() == "#endif"
+            && hash.next_sibling()?.kind() == "preproc_endif"
+            && let Some(from) = previous
+        {
+            let end = start + "#endif".len();
+            let input = masked.get_or_insert_with(|| src.to_owned());
+            input.replace_range(from..end, &format!("/*{}*/", " ".repeat(end - from - 4)));
+        }
+    }
+    masked
+}
+
 fn parse(parser: &mut Parser, src: &str) -> Result<Tree, String> {
     let template = src.contains("#elseif (");
     if !template && !src.contains('\0') {
@@ -124,7 +168,16 @@ fn parse(parser: &mut Parser, src: &str) -> Result<Tree, String> {
         }
     }
     let input = parser_input(src);
-    let tree = parse_checked(parser, &input)?;
+    let tree = match parse_checked(parser, &input) {
+        Err(err) if !template && input.contains("#if ") => {
+            let masked = parser
+                .parse(&input, None)
+                .and_then(|tree| inactive_regions(&input, &tree))
+                .ok_or_else(|| err.clone())?;
+            parse_checked(parser, &masked).map_err(|_| err)?
+        }
+        other => other?,
+    };
     if template {
         check_template(parser, src, &input, tree.root_node())?;
     }

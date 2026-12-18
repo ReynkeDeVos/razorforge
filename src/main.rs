@@ -225,6 +225,11 @@ fn process(path: &Path, args: &Cli) -> Result<Option<String>> {
     };
     let input = razorforge::decode(&bytes)?;
     let output = razorforge::format(path, &input, args.width)?;
+    if args.verbose
+        && let Some(reason) = razorforge::preserved_reason(path, &input)
+    {
+        eprintln!("Preserved {} ({reason})", path.display());
+    }
     if !args.check && !args.write && !args.diff {
         return Ok(Some(output));
     }

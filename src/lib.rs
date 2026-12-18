@@ -1,6 +1,7 @@
 mod config;
 mod csharp;
 mod razor;
+mod template;
 mod web;
 mod xml;
 mod yaml;
@@ -124,6 +125,31 @@ pub fn print_config(path: &Path, width: Option<usize>) -> Result<String> {
     )?)?)
 }
 
+/// Files with a supported suffix that contain another data format.
+pub fn preserved_reason(path: &Path, source: &str) -> Option<&'static str> {
+    let source = source.trim_start_matches('\u{feff}').trim();
+    let name = path.file_name()?.to_str()?;
+    if name.ends_with(".Encoded.html") && source.contains("HtmlEncode[[") && source.contains("]]") {
+        return Some("encoded HTML test snapshot");
+    }
+    if path.extension()?.eq_ignore_ascii_case("config") {
+        if source.is_empty() {
+            return Some("empty configuration");
+        }
+        if source.lines().filter(|l| !l.trim().is_empty()).all(|line| {
+            let mut fields = line.split_whitespace();
+            fields
+                .next()
+                .and_then(|s| s.strip_prefix('-'))
+                .is_some_and(|s| s.starts_with(|c: char| c.is_ascii_alphabetic()))
+                && fields.next().is_some()
+        }) {
+            return Some("command arguments in a non-XML configuration");
+        }
+    }
+    None
+}
+
 pub fn format(path: &Path, source: &str, width: Option<usize>) -> Result<String> {
     let ext = extension(path);
     let Some(lang) = language(&ext) else {
@@ -133,6 +159,9 @@ pub fn format(path: &Path, source: &str, width: Option<usize>) -> Result<String>
         && !(lang == Language::CSharp && !source.replace("'\0'", "").contains('\0'))
     {
         bail!("expected UTF-8 text without NUL bytes")
+    }
+    if preserved_reason(path, source).is_some() {
+        return Ok(source.to_owned());
     }
     let cfg = config::Settings::load(path, lang, source, width)?;
     let opts = &cfg.options;
@@ -144,7 +173,13 @@ pub fn format(path: &Path, source: &str, width: Option<usize>) -> Result<String>
     } else {
         text
     };
-    let mut result = match lang {
+    let rendered = match lang {
+        Language::Web
+            if matches!(ext.as_str(), "json" | "jsonc")
+                && template::applies(path, text, false)? =>
+        {
+            Ok(template::format(text, opts, false)?)
+        }
         Language::CSharp => csharp::format(text, opts),
         Language::Razor => razor::format(text, opts),
         Language::Yaml => yaml::format(text, opts),
@@ -157,8 +192,14 @@ pub fn format(path: &Path, source: &str, width: Option<usize>) -> Result<String>
             };
             web::document(text, opts, syntax)
         }
-    }
-    .map_err(anyhow::Error::msg)?;
+    };
+    let mut result = match rendered {
+        Ok(text) => text,
+        Err(_) if lang == Language::Razor && template::applies(path, text, true)? => {
+            template::format(text, opts, true)?
+        }
+        Err(e) => bail!("{e}"),
+    };
     // A final YAML block scalar can include every trailing line break in its value.
     let preserve_ending = if lang == Language::Yaml {
         result.truncate(result.trim_end_matches('\n').len());

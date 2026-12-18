@@ -87,6 +87,12 @@ Supported properties include `tab_width`, `end_of_line`, `charset` (UTF-8 BOM ha
 
 ## Limits
 
+Under a directory containing `.template.config/template.json`, RazorForge handles conditional JSON and retries failed Razor templates branch by branch. It supports up to six distinct conditions (64 combinations) and keeps shared lines when the layouts disagree. Double-escaped JSON template blocks stay intact. It does not evaluate arbitrary .NET template logic.
+
+The CLI assumes no project-defined C# symbols. If parsing fails, it can preserve a simple `#if SYMBOL` block with no alternative branch or local `#define`. Compile with your actual build flags to validate that code.
+
+Use `--verbose` to see which empty or command-argument `.config` files and `.Encoded.html` test snapshots with `HtmlEncode[[...]]` markers were preserved.
+
 This is an early release. Unsupported or incomplete syntax can fail formatting. Interpolated strings and conditional compilation sections can retain their original layout. Razor files with `@preservewhitespace true` skip layout changes. Ambiguous embedded scripts and styles can be preserved as written. Check rendered pages where whitespace matters. Editor buffers use UTF-8. Disk files can also use BOM-marked UTF-16 in either byte order. The CLI preserves that encoding on write. JSON files accept comments and trailing commas. Some mixed Razor constructs retain their internal formatting. See the [remaining project test failures](benchmarks/remaining.md). XML DTDs are unsupported. Atomic replacements preserve file permissions, but can change ownership and extended metadata.
 
 ## Development

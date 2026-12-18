@@ -1,4 +1,4 @@
-# RazorForge 0.1.4 field test
+# RazorForge 0.1.5 field test
 
 ## What worked on real projects?
 
@@ -8,24 +8,26 @@ We ran the default formatter in separate copies of three repositories, respectin
 | --- | ---: | ---: | ---: | ---: |
 | [MudBlazor](https://github.com/MudBlazor/MudBlazor/tree/54cee6a8a6b3bcf051489a12ff66ac48af145a3d) | 3,601 | 0 | 0 / 2,142 | 0 |
 | [Orchard Core](https://github.com/OrchardCMS/OrchardCore/tree/07eaff605c59cc4bbb956ee357c045935ebf3a74) | 11,066 | 1 | 0 / 2,211 | 0 |
-| [ASP.NET Core](https://github.com/dotnet/aspnetcore/tree/e57b0c26a1815ead6927d904ebd37e92961a6a5d) | 14,548 | 22 | 4 / 1,622 | 0 |
-| **Total** | **29,215** | **23** | **4 / 5,975** | **0** |
+| [ASP.NET Core](https://github.com/dotnet/aspnetcore/tree/e57b0c26a1815ead6927d904ebd37e92961a6a5d) | 14,548 | 1 | 1 / 1,622 | 0 |
+| **Total** | **29,215** | **2** | **1 / 5,975** | **0** |
 
-We reproduced all **364** errors from [0.1.3](https://github.com/ReynkeDeVos/razorforge/blob/v0.1.3/benchmarks/README.md) on the same paths. Of those, **341** now pass. Formatting changed 306 of those files and left 35 byte-for-byte unchanged. MudBlazor finished cleanly, including all 168 library components. Both remaining repositories exited 2 with the same errors on each pass. No new paths failed. All 29,192 accepted files were stable on a second pass.
+The same inputs produced [364 errors in 0.1.3](https://github.com/ReynkeDeVos/razorforge/blob/v0.1.3/benchmarks/README.md), [23 in 0.1.4](https://github.com/ReynkeDeVos/razorforge/blob/v0.1.4/benchmarks/README.md) and **two in 0.1.5**. Both remaining files deliberately trigger compiler or parser errors. Both commands reported the same two paths and exited 2 in the affected repositories. MudBlazor passed without exclusions.
 
-**What still fails?** [All 23 files](remaining.md) stayed untouched. Sixteen are unexpanded .NET templates with conditional JSON or Razor branches. Two `.config` files contain no XML. Two encoded HTML snapshots fail HTML or JavaScript parsing. Two C# files have unmatched punctuation and one Razor error fixture has mismatched nesting. Check your project before making formatting mandatory.
-
-**What changed?** RazorForge handles more directives, render fragments, unquoted attributes, embedded C#, UTF-16 files and JSON with comments. When the main grammar fails it retries with placeholders for difficult regions, prints from the original text and checks that non-whitespace bytes stay in order. Unsupported fragments can keep their internal layout. An accepted file can still contain unformatted code.
+Of the [previous 23 errors](remaining.md), 17 files went through formatting, including 16 conditional templates. Seven needed edits. Four more files were non-XML configurations or encoded snapshots and stayed untouched. Across the entire run, the CLI explicitly marked 12 files as preserved. With the two optional fixture exclusions, `check` exited 0 on all three formatted copies, covering 29,213 files.
 
 **Why keep 100 columns?** With four spaces for C# and Razor, it leaves room for a typical component call while allowing long argument lists to wrap. Two spaces keep nested web assets compact. We kept those defaults after reviewing sample diffs. The repositories have their own overrides. This exercise measures stability and coverage, not developer preference.
 
 ### Independent checks
 
-The [.NET 10 validator](validate/Program.cs) compared 13,932 changed C# files. Roslyn found zero differences in ordered node kinds, token kinds, token text or missing flags. This skips trivia such as comments and inactive preprocessor regions. The validator reads text, ignoring BOM-only differences.
+The [.NET 10 validator](validate/Program.cs) compared 13,933 changed C# files. Roslyn found zero differences in ordered node kinds, token kinds, token text or missing flags. This skips trivia such as comments and inactive preprocessor regions. The validator reads text, ignoring BOM-only differences.
 
-Across 4,249 changed Razor files, the standalone Razor SDK parser reported a different set of error IDs with multiplicities for [Interop.razor](https://github.com/dotnet/aspnetcore/blob/e57b0c26a1815ead6927d904ebd37e92961a6a5d/src/Components/Testing/testassets/NativeAotTestApp/Components/Pages/Interop.razor). This parser runs without project imports or tag helpers and reported errors in both versions. Both versions compiled cleanly in a minimal .NET 10 Razor project with supporting types. We did not build the three full applications or compare rendered pages. Stable output alone cannot establish semantic equivalence.
+Across 4,250 changed Razor files, the standalone Razor SDK parser reported a different set of error IDs with multiplicities for [Interop.razor](https://github.com/dotnet/aspnetcore/blob/e57b0c26a1815ead6927d904ebd37e92961a6a5d/src/Components/Testing/testassets/NativeAotTestApp/Components/Pages/Interop.razor). This parser runs without project imports or tag helpers and reported errors in both versions. Both versions compiled cleanly in a minimal .NET 10 Razor project with supporting types. We did not build the three full applications or compare rendered pages. Stable output alone cannot establish semantic equivalence.
+
+We also expanded the 16 template inputs before and after formatting using `dotnet new` with a temporary template manifest and four sets of Boolean flags. All 52 JSON comparisons matched after parsing without comments. All 12 Razor comparisons matched after removing whitespace. These checks cover sample combinations and cannot detect changes in whitespace-sensitive Razor output.
 
 ## How long does a fresh CLI call take?
+
+The timings below are from **0.1.4**. We reran the compatibility tests above for 0.1.5.
 
 ![Median and range of CLI timings on MudBlazor](../docs/benchmarks.png)
 
