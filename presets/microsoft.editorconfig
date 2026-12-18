@@ -1,0 +1,9 @@
+# Layout inspired by https://github.com/dotnet/aspnetcore/blob/main/.editorconfig
+[*.{cs,csx,razor,cshtml}]
+indent_style = space
+indent_size = 4
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+insert_final_newline = true

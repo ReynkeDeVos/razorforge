@@ -35,6 +35,33 @@ The preferred width is 100 columns. Long calls and component attributes break ac
 
 The defaults follow [CSharpier](https://csharpier.com/docs/Configuration) and [Oxfmt](https://oxc.rs/docs/guide/usage/formatter/config-file-reference). Output can differ. The C# and Razor printers use Tree-sitter, XML uses roxmltree, YAML uses pretty_yaml and saphyr-parser, and the web printers use dprint, Malva and markup_fmt. See the [extension list](src/lib.rs) and [editor setup](editors/README.md).
 
+## Presets and sorting
+
+Run one command in a project without an existing `.editorconfig`. If you already have one, merge the relevant settings from the linked file. All editors and the CLI read the same file.
+
+| Command | C# and Razor layout |
+| --- | --- |
+| `razorforge init` | [Default](editorconfig.example) · four spaces, Allman braces, width 100 |
+| `razorforge init --preset google` | [Google-inspired](presets/google.editorconfig) · two spaces, same-line braces and `else`, width 100 |
+| `razorforge init --preset microsoft` | [ASP.NET Core-inspired](presets/microsoft.editorconfig) · four spaces, Allman braces, explicit newline settings, inherited width |
+| `razorforge init --preset openai` | [OpenAI .NET SDK](presets/openai.editorconfig) · Allman and explicit spacing from the SDK’s custom C# section, two spaces for XML |
+| `razorforge init --preset anthropic` | [Anthropic C# SDK](presets/anthropic.editorconfig) · Four spaces, CRLF |
+| `razorforge init --preset aws-lambda` | [AWS Lambda for .NET](presets/aws-lambda.editorconfig) · Four spaces, Allman, width 140, CRLF |
+| `razorforge init --preset unity-graphics` | [Unity Graphics](presets/unity-graphics.editorconfig) · Four spaces, LF |
+| `razorforge init --preset jetbrains-fsharp` | [JetBrains ReSharper F# plugin](presets/jetbrains-fsharp.editorconfig) · Two spaces, LF, applies the plugin’s C# settings |
+| `razorforge init --preset maui` | [.NET MAUI](presets/maui.editorconfig) · Tabs, Allman |
+
+These starting points cover a subset of [Google’s C# guide](https://google.github.io/styleguide/csharpguide.html) and [Microsoft’s ASP.NET Core settings](https://github.com/dotnet/aspnetcore/blob/main/.editorconfig). Each project preset links to its source in the first line. We extend selected C# layout settings to Razor. These are project examples, with no claim of company-wide rules, naming enforcement or exact vendor output. Check your diff before adopting a preset that changes line endings.
+
+Import and export order is preserved by default. To alphabetize named JS and TS bindings inside braces, add this to `.editorconfig`.
+
+```ini
+[*.{js,mjs,cjs,ts,mts,cts}]
+razorforge_sort_named_imports_exports = true
+```
+
+This changes `import { z, a }` to `import { a, z }` and sorts named exports the same way. Module declarations stay in place to preserve side effects. C# `using` and Razor `@using` directives retain their order.
+
 ## EditorConfig
 
 No configuration is required. The nearest matching settings win, including nested sections and globs. A CLI width overrides `max_line_length`.

@@ -1,0 +1,6 @@
+# Layout inspired by https://github.com/Unity-Technologies/Graphics/blob/09e812d2cbd497aa507fe67c07319cd9e384388c/.editorconfig
+[*.{cs,csx,razor,cshtml}]
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+end_of_line = lf

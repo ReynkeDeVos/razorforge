@@ -1,0 +1,9 @@
+# Layout inspired by https://github.com/anthropics/anthropic-sdk-csharp/blob/dd9fe8d2135a15430670af02d4422b336e824a01/.editorconfig
+[*.{cs,csx,razor,cshtml}]
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+end_of_line = crlf
+
+[*.xml]
+indent_size = 2

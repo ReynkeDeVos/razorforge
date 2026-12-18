@@ -421,6 +421,9 @@ impl<'a> Formatter<'a> {
                 let layout = only_nodes
                     && !body_nodes.is_empty()
                     && (body_nodes.iter().any(|&c| self.structural(c))
+                        || (body.starts_with('\n')
+                            && body.trim_end_matches([' ', '\t']).ends_with('\n')
+                            && !inline(name))
                         || (!inline(name)
                             && !matches!(
                                 name,

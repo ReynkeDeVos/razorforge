@@ -67,6 +67,11 @@ pub fn document(src: &str, opts: &Options, ext: &str) -> Result<String, String> 
         }
         _ => {
             use ts::configuration::*;
+            let names = if opts.sort_named_imports_exports {
+                SortOrder::CaseInsensitive
+            } else {
+                SortOrder::Maintain
+            };
             let cfg = ConfigurationBuilder::new()
                 .line_width(opts.width as u32)
                 .use_tabs(tabs)
@@ -78,22 +83,29 @@ pub fn document(src: &str, opts: &Options, ext: &str) -> Result<String, String> 
                 .trailing_commas(TrailingCommas::OnlyMultiLine)
                 .module_sort_import_declarations(SortOrder::Maintain)
                 .module_sort_export_declarations(SortOrder::Maintain)
-                .import_declaration_sort_named_imports(SortOrder::Maintain)
-                .export_declaration_sort_named_exports(SortOrder::Maintain)
+                .import_declaration_sort_named_imports(names)
+                .export_declaration_sort_named_exports(names)
                 .build();
-            TS_MEMORY
-                .with(|memory| {
-                    ts::format_text(ts::FormatTextOptions {
+            TS_MEMORY.with(|memory| {
+                // A wrapped child can force a parent expression to break on the next pass.
+                let mut current = std::borrow::Cow::Borrowed(src);
+                for _ in 0..5 {
+                    let next = ts::format_text(ts::FormatTextOptions {
                         path,
                         extension: None,
-                        text: src,
+                        text: &current,
                         config: &cfg,
                         external_formatter: None,
                         memory,
                     })
-                })
-                .map(|s| s.unwrap_or_else(|| src.to_owned()))
-                .map_err(|e| e.to_string())
+                    .map_err(|e| e.to_string())?;
+                    let Some(next) = next else {
+                        return Ok(current.into_owned());
+                    };
+                    current = std::borrow::Cow::Owned(next);
+                }
+                Err("JavaScript/TypeScript formatting did not stabilize".into())
+            })
         }
     }
 }
@@ -108,7 +120,13 @@ pub fn format(src: &str, opts: &Options, depth: usize, css: bool) -> Result<Stri
     if src.contains('`') || src.contains("\\\n") {
         return Err("cannot reindent a literal spanning lines".into());
     }
-    let formatted = document(src.trim(), &embedded, if css { "css" } else { "js" })?;
+    // Remove the host indentation before formatting multiline comments.
+    let body = src
+        .lines()
+        .map(|line| line.strip_prefix(&prefix).unwrap_or(line))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let formatted = document(body.trim(), &embedded, if css { "css" } else { "js" })?;
     Ok(formatted
         .lines()
         .map(|line| {

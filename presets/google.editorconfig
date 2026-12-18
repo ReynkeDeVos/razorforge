@@ -1,0 +1,10 @@
+# Layout inspired by https://google.github.io/styleguide/csharpguide.html
+[*.{cs,csx,razor,cshtml}]
+indent_style = space
+indent_size = 2
+max_line_length = 100
+csharp_new_line_before_open_brace = none
+csharp_new_line_before_else = false
+csharp_new_line_before_catch = false
+csharp_new_line_before_finally = false
+insert_final_newline = true

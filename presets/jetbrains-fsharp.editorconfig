@@ -1,0 +1,6 @@
+# Layout inspired by https://github.com/JetBrains/resharper-fsharp/blob/0335a50972444505c679d5437a57f6e5ee621683/.editorconfig
+[*.{cs,csx,razor,cshtml}]
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+end_of_line = lf

@@ -344,3 +344,83 @@ fn yaml_discovery_settings_and_no_overwrite() {
     assert_eq!(run().status.code(), Some(2));
     assert_eq!(fs::read_to_string(broken).unwrap(), "key: [broken");
 }
+
+#[test]
+fn layout_presets_work_in_both_languages() {
+    for (preset, expected) in [
+        ("openai", "\n{\n    void Go()"),
+        ("anthropic", "\r\n{\r\n    void Go()"),
+        ("aws-lambda", "\r\n{\r\n    void Go()"),
+        ("unity-graphics", "\n{\n    void Go()"),
+        ("jetbrains-fsharp", "\n{\n  void Go()"),
+        ("maui", "\n{\n\tvoid Go()"),
+        (
+            "google",
+            " {\n  void Go() {\n    if (ok) {\n      Run();\n    } else {",
+        ),
+        (
+            "microsoft",
+            "\n{\n    void Go()\n    {\n        if (ok)\n        {\n            Run();\n        }\n        else\n        {",
+        ),
+    ] {
+        let dir = tempdir().unwrap();
+        let init = || {
+            Command::new(env!("CARGO_BIN_EXE_razorforge"))
+                .current_dir(dir.path())
+                .args(["init", "--preset", preset])
+                .output()
+                .unwrap()
+        };
+        assert!(init().status.success());
+        assert!(!init().status.success());
+        for (path, head) in [("A.cs", "class A"), ("A.razor", "@code")] {
+            let code = format!("{head}{{void Go(){{if(ok){{Run();}}else{{Stop();}}}}}}");
+            let out = format(&dir.path().join(path), &code, None).unwrap();
+            assert!(out.starts_with(&format!("{head}{expected}")), "{out}");
+        }
+    }
+}
+
+#[test]
+fn sort_named_bindings_without_reordering_modules() {
+    let dir = tempdir().unwrap();
+    let code = "import { z, a } from \"z\";\nimport \"setup\";\nimport { d, b } from \"a\";\nexport { z, a };\n";
+    assert_eq!(stable("main.js", code), code);
+    fs::write(
+        dir.path().join(".editorconfig"),
+        "root=true\n[*.{ts,js}]\nrazorforge_sort_named_imports_exports=true\n",
+    )
+    .unwrap();
+    for file in ["main.ts", "main.js"] {
+        let result = format(&dir.path().join(file), code, None).unwrap();
+        assert_eq!(
+            result,
+            "import { a, z } from \"z\";\nimport \"setup\";\nimport { b, d } from \"a\";\nexport { a, z };\n"
+        );
+    }
+}
+
+#[test]
+fn large_project_regressions() {
+    let declarations = stable("App.cs", "class App{enum Mode{A};class Inner{};};");
+    assert_eq!(declarations.matches("};").count(), 3);
+    let code = stable(
+        "Button.cs",
+        "class Button{bool Test(){return ButtonGroup!=null&&ButtonGroup.FullWidth&&ButtonGroup.NoOtherButtonIsStretched();}}",
+    );
+    assert!(
+        code.contains("ButtonGroup != null\n            &&"),
+        "{code}"
+    );
+    assert_eq!(
+        stable(
+            "Alert.razor",
+            "<main><div>\n   @ChildContent\n </div></main>"
+        ),
+        "<main>\n    <div>\n        @ChildContent\n    </div>\n</main>\n"
+    );
+    stable(
+        "Page.cshtml",
+        "<style>\n    /* first\n        second */\n    p{color:red}\n</style>",
+    );
+}

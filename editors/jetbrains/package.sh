@@ -13,4 +13,4 @@ if [ -f ../vscode/bin/razorforge-NOTICES.txt ]; then
   cp ../vscode/bin/razorforge-NOTICES.txt "$tmp/RazorForge/"
 fi
 cd "$tmp"
-zip -qr "$out/razorforge-jetbrains-0.1.2-linux-x64.zip" RazorForge
+zip -qr "$out/razorforge-jetbrains-0.1.3-linux-x64.zip" RazorForge

@@ -57,6 +57,28 @@ struct Cli {
     verbose: bool,
 }
 
+#[derive(Clone, clap::ValueEnum)]
+enum Preset {
+    /// Four spaces, Allman braces and 100 columns.
+    Razorforge,
+    /// Google C# guide, two spaces and same-line braces.
+    Google,
+    /// ASP.NET Core, four spaces and Allman braces.
+    Microsoft,
+    /// OpenAI .NET SDK C# layout.
+    Openai,
+    /// Anthropic C# SDK, four spaces and CRLF.
+    Anthropic,
+    /// AWS Lambda for .NET, 140 columns and CRLF.
+    AwsLambda,
+    /// Unity Graphics, four spaces and LF.
+    UnityGraphics,
+    /// JetBrains ReSharper F# plugin, two spaces and LF for C#.
+    JetbrainsFsharp,
+    /// .NET MAUI, tabs and Allman braces.
+    Maui,
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// Format files in place. Use --check or --diff to preview.
@@ -87,7 +109,11 @@ enum Command {
     /// Print effective formatting options as JSON.
     PrintConfig { path: PathBuf },
     /// Create a starter .editorconfig without overwriting one.
-    Init,
+    Init {
+        /// Starting layout for C# and Razor.
+        #[arg(long, value_enum, default_value = "razorforge")]
+        preset: Preset,
+    },
     /// Print shell completions.
     Completions { shell: clap_complete::Shell },
     /// Print the installed version.
@@ -262,10 +288,24 @@ fn run(mut args: Cli) -> Result<u8> {
                 println!("{}", razorforge::print_config(&path, args.width)?);
                 return Ok(0);
             }
-            Command::Init => {
+            Command::Init { preset } => {
                 let mut file =
                     fs::File::create_new(".editorconfig").context("cannot create .editorconfig")?;
-                file.write_all(include_bytes!("../editorconfig.example"))?;
+                file.write_all(match preset {
+                    Preset::Razorforge => include_bytes!("../editorconfig.example"),
+                    Preset::Google => include_bytes!("../presets/google.editorconfig"),
+                    Preset::Microsoft => include_bytes!("../presets/microsoft.editorconfig"),
+                    Preset::Openai => include_bytes!("../presets/openai.editorconfig"),
+                    Preset::Anthropic => include_bytes!("../presets/anthropic.editorconfig"),
+                    Preset::AwsLambda => include_bytes!("../presets/aws-lambda.editorconfig"),
+                    Preset::UnityGraphics => {
+                        include_bytes!("../presets/unity-graphics.editorconfig")
+                    }
+                    Preset::JetbrainsFsharp => {
+                        include_bytes!("../presets/jetbrains-fsharp.editorconfig")
+                    }
+                    Preset::Maui => include_bytes!("../presets/maui.editorconfig"),
+                })?;
                 return Ok(0);
             }
             Command::Completions { shell } => {

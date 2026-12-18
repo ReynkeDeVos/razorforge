@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <SdkDir>$(MSBuildSDKsPath)/..</SdkDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(SdkDir)/Roslyn/bincore/Microsoft.CodeAnalysis*.dll" />
+    <Reference Include="$(SdkDir)/Sdks/Microsoft.NET.Sdk.Razor/tools/Microsoft.*.dll" />
+  </ItemGroup>
+</Project>

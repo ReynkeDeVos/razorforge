@@ -1,0 +1,185 @@
+{
+  "MudBlazor": "54cee6a8a6b3bcf051489a12ff66ac48af145a3d",
+  "cs": {
+    "total": 682,
+    "exclusions": {},
+    "files": 682,
+    "bytes": 8659203,
+    "stdin_bytes": 8321,
+    "batch": {
+      "razorforge": {
+        "median_ms": 253.322,
+        "samples_ms": [
+          246.464,
+          232.999,
+          252.737,
+          303.272,
+          318.318,
+          337.612,
+          253.322
+        ]
+      },
+      "csharpier": {
+        "median_ms": 2298.19,
+        "samples_ms": [
+          2151.801,
+          2132.842,
+          2298.19,
+          2212.55,
+          3519.324,
+          3435.263,
+          2693.414
+        ]
+      }
+    },
+    "stdin": {
+      "razorforge": {
+        "median_ms": 4.657,
+        "samples_ms": [
+          5.096,
+          4.657,
+          4.885,
+          3.63,
+          4.887,
+          4.226,
+          3.768
+        ]
+      },
+      "csharpier": {
+        "median_ms": 310.987,
+        "samples_ms": [
+          363.487,
+          323.643,
+          305.817,
+          303.828,
+          307.604,
+          322.546,
+          310.987
+        ]
+      }
+    }
+  },
+  "razor": {
+    "total": 168,
+    "exclusions": {
+      "razorforge": [
+        "Components/AppBar/MudAppBar.razor",
+        "Components/Autocomplete/MudAutocomplete.razor",
+        "Components/Breadcrumbs/BreadcrumbLink.razor",
+        "Components/Button/MudButton.razor",
+        "Components/Button/MudFab.razor",
+        "Components/Button/MudFabMenu.razor",
+        "Components/Button/MudIconButton.razor",
+        "Components/Chart/Charts/Bar.razor",
+        "Components/Chart/Charts/Line.razor",
+        "Components/Chart/Charts/Sankey.razor",
+        "Components/Chart/Charts/StackedBar.razor",
+        "Components/Chart/Charts/TimeSeries.razor",
+        "Components/Chart/MudChart.razor",
+        "Components/Chart/Parts/Legend.razor",
+        "Components/Chip/MudChip.razor",
+        "Components/ColorPicker/MudColorPicker.razor",
+        "Components/DataGrid/DataGridGroupRow.razor",
+        "Components/DataGrid/DataGridVirtualizeRow.razor",
+        "Components/DataGrid/FilterHeaderCell.razor",
+        "Components/DataGrid/HeaderCell.razor",
+        "Components/DataGrid/HierarchyColumn.razor",
+        "Components/DataGrid/MudDataGrid.razor",
+        "Components/DataGrid/SelectColumn.razor",
+        "Components/DatePicker/MudBaseDatePicker.razor",
+        "Components/DatePicker/MudDateRangePicker.razor",
+        "Components/Dialog/MudDialog.razor",
+        "Components/FileUpload/MudFileUpload.razor",
+        "Components/Input/MudInputAdornment.razor",
+        "Components/List/MudListItem.razor",
+        "Components/Menu/MudMenuItem.razor",
+        "Components/MessageBox/MudMessageBox.razor",
+        "Components/NavigationBar/MudNavigationBarItem.razor",
+        "Components/Overlay/MudOverlay.razor",
+        "Components/Paper/MudPaper.razor",
+        "Components/Picker/MudPicker.razor",
+        "Components/Radio/MudRadioGroup.razor",
+        "Components/Rating/MudRating.razor",
+        "Components/Render/MudRender.razor",
+        "Components/Skeleton/MudSkeleton.razor",
+        "Components/Snackbar/MudSnackbarElement.razor",
+        "Components/SplitPanel/MudSplitPanel.razor",
+        "Components/Stepper/MudStepper.razor",
+        "Components/Table/MudTable.razor",
+        "Components/Tabs/MudDynamicTabs.razor",
+        "Components/Tabs/MudTabs.razor",
+        "Components/TimePicker/MudTimePicker.razor",
+        "Components/TreeView/MudTreeView.razor",
+        "Components/TreeView/MudTreeViewItem.razor",
+        "Components/TreeView/MudTreeViewItemToggleButton.razor",
+        "Components/Virtualize/MudVirtualize.razor"
+      ],
+      "razorfmt": [
+        "Components/Chart/Base/BaseAxisChart.razor",
+        "Components/Chart/Base/BaseRadialChart.razor",
+        "Components/Chart/Charts/HeatMap.razor",
+        "Components/Chart/Charts/Sankey.razor",
+        "Components/Chart/Parts/ChartTooltip.razor",
+        "Components/Chart/Parts/Filters.razor",
+        "Components/ColorPicker/MudColorPicker.razor",
+        "Components/DataGrid/MudDataGrid.razor",
+        "Components/Progress/MudProgressCircular.razor"
+      ]
+    },
+    "files": 112,
+    "bytes": 140408,
+    "stdin_bytes": 790,
+    "batch": {
+      "razorforge": {
+        "median_ms": 19.223,
+        "samples_ms": [
+          18.077,
+          17.089,
+          22.013,
+          20.762,
+          23.826,
+          17.444,
+          19.223
+        ]
+      },
+      "razorfmt": {
+        "median_ms": 893.242,
+        "samples_ms": [
+          902.161,
+          913.58,
+          984.017,
+          893.242,
+          885.024,
+          871.472,
+          873.007
+        ]
+      }
+    },
+    "stdin": {
+      "razorforge": {
+        "median_ms": 2.655,
+        "samples_ms": [
+          2.994,
+          2.655,
+          2.938,
+          2.637,
+          2.942,
+          2.647,
+          2.334
+        ]
+      },
+      "razorfmt": {
+        "median_ms": 493.25,
+        "samples_ms": [
+          488.344,
+          493.25,
+          492.318,
+          509.323,
+          494.585,
+          487.146,
+          494.62
+        ]
+      }
+    }
+  }
+}

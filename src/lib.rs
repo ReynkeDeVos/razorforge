@@ -29,6 +29,7 @@ pub struct Options {
     pub newline_before_catch: bool,
     pub newline_before_finally: bool,
     pub wrap_attributes: bool,
+    pub sort_named_imports_exports: bool,
 }
 impl Default for Options {
     fn default() -> Self {
@@ -52,6 +53,7 @@ impl Default for Options {
             newline_before_catch: true,
             newline_before_finally: true,
             wrap_attributes: true,
+            sort_named_imports_exports: false,
         }
     }
 }

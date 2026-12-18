@@ -80,7 +80,13 @@ fn rewrite(
         };
         let check =
             parse(&mut parser, &formatted).map_err(|e| format!("formatter produced {e}"))?;
-        if !unchanged(tree.root_node(), check.root_node(), &input, &formatted) {
+        // The grammar omits optional punctuation from its visible children.
+        if !src
+            .bytes()
+            .filter(|b| !b.is_ascii_whitespace())
+            .eq(output.bytes().filter(|b| !b.is_ascii_whitespace()))
+            || !unchanged(tree.root_node(), check.root_node(), &input, &formatted)
+        {
             return Err("formatting would change C# syntax or tokens".into());
         }
     }
@@ -307,7 +313,11 @@ impl<'a> Layout<'a> {
             } else {
                 kind
             };
-            let share = chain(kind) && chain(k) || kind == "binary_expression" && k == kind;
+            let share = chain(kind) && chain(k)
+                || kind == "binary_expression"
+                    && k == kind
+                    && n.child_by_field_name("operator").map(|op| op.kind_id())
+                        == child.child_by_field_name("operator").map(|op| op.kind_id());
             self.collect(
                 child,
                 context,
@@ -409,6 +419,23 @@ impl<'a> Layout<'a> {
                 }
             }
             previous = k;
+        }
+        // Tree-sitter hides the optional semicolon after a braced declaration.
+        if kind.ends_with("_declaration")
+            && n.end_byte() <= self.range.end
+            && let Some(last) = self.tokens.last()
+            && last.end < n.end_byte()
+            && self.src[last.end..n.end_byte()].trim() == ";"
+        {
+            self.tokens.push(Token {
+                text: ";",
+                kind: ";",
+                parent: kind,
+                depth,
+                gap: Gap::Tight,
+                end: n.end_byte(),
+                wrap: None,
+            });
         }
         if let Some(id) = group {
             self.groups[id].end = self.tokens.len();

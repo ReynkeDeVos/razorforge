@@ -90,6 +90,7 @@ impl Settings {
             ),
             space_inside_brackets: flag("csharp_space_between_square_brackets", false),
             wrap_attributes: flag("razorforge_wrap_attributes", true),
+            sort_named_imports_exports: flag("razorforge_sort_named_imports_exports", false),
         };
         let eol = match get("end_of_line") {
             Some("crlf") => "\r\n",

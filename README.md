@@ -4,12 +4,16 @@
 
 RazorForge gives both files the same [CSharpier](https://csharpier.com/)-inspired layout. It also wraps component attributes, formats Razor expressions and handles plain CSS and JavaScript inside the page. The same Rust binary runs in your editor and in CI, with [Oxfmt](https://oxc.rs/docs/guide/usage/formatter.html)-inspired defaults for web assets.
 
-**Linux x64** · [Download VS Code extension](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.2/razorforge-0.1.2-linux-x64.vsix) · [Download JetBrains plugin](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.2/razorforge-jetbrains-0.1.2-linux-x64.zip) · [Download CLI](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.2/razorforge-0.1.2-linux-x64.tar.gz) · [All releases](https://github.com/ReynkeDeVos/razorforge/releases)
+[▶ Watch the 30-second demo](https://cdn.jsdelivr.net/gh/ReynkeDeVos/razorforge@9b5cd40/docs/razorforge.mp4) · [Download MP4](docs/razorforge.mp4) · Silent, 48-column example. Default width is 100.
+
+**Linux x64** · [Download VS Code extension](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.3/razorforge-0.1.3-linux-x64.vsix) · [Download JetBrains plugin](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.3/razorforge-jetbrains-0.1.3-linux-x64.zip) · [Download CLI](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.3/razorforge-0.1.3-linux-x64.tar.gz) · [All releases](https://github.com/ReynkeDeVos/razorforge/releases)
 
 <details>
 <summary><strong>Compare RazorForge with 16 alternatives</strong></summary>
 
-**RazorForge keeps one C# style across code-behind files and Razor blocks.** Roslyn and Curb understand more C# style settings. CSharpier is the reference if you need exact CSharpier output. RazorForge can preserve mixed scripts and whitespace-sensitive markup, and complex Razor syntax can still fail.
+**Already happy with Rider?** Its integrated C# and Razor formatter is a strong choice, especially for teams with ReSharper rules. [CleanupCode](https://www.jetbrains.com/help/resharper/CleanupCode.html) brings that tooling to project files and CI. Its documented workflow works on disk. RazorForge takes unsaved buffers over stdin and returns formatted text on stdout without loading a solution. It supports a subset of EditorConfig and cannot promise a clean Rider check.
+
+**CSharpier + RazorFmt** is a good combination for teams that want CSharpier’s exact C# style and Roslyn formatting in Razor. RazorForge uses the same wrapping rules in both places. Some complex templates still fail. [See the large-project tests](benchmarks/README.md).
 
 ✅ Supported · ◐ Partial, optional or delegated · 🧪 Experimental · ❌ Outside the documented scope · ? Unconfirmed · — No Razor support
 
@@ -56,84 +60,17 @@ That includes `Directory.Build.props`, `Directory.Packages.props`, `NuGet.Config
 
 </details>
 
-[![RazorForge wraps the same C# call in a code-behind file and a Razor block, then formats CSS and JavaScript](docs/demo.gif)](https://raw.githubusercontent.com/ReynkeDeVos/razorforge/main/docs/razorforge.mp4)
+## How fast is it?
 
-[Watch the 30-second demo with preservation and CI examples](https://raw.githubusercontent.com/ReynkeDeVos/razorforge/main/docs/razorforge.mp4) · Silent, 48-column example. Default width is 100.
+[![MudBlazor median CLI time for 682 C# files was 253 ms versus CSharpier’s 2,298 ms. For 112 Razor files it was 19 ms versus RazorFmt’s 893 ms.](docs/benchmarks.png)](benchmarks/README.md)
+
+**Coverage matters.** RazorForge rejected 50 of 168 MudBlazor library components, RazorFmt rejected 9. We timed the 112 both accepted. Across three repositories, 28,851 files needed no further changes on a second pass and 364 produced errors. [Results, exclusions and reproduction steps](benchmarks/README.md).
 
 ## Set up your editor
 
+Start with the defaults or [choose a project preset](REFERENCE.md#presets-and-sorting) such as `razorforge init --preset aws-lambda`. Import and export order stays intact unless you enable [named JS/TS binding sorting](REFERENCE.md#presets-and-sorting).
+
 **Linux x64 preview** · glibc 2.34+. Each option below includes or downloads the formatter. Install the CLI separately only for terminal use, CI or [manual setup](editors/README.md). The [installer](install.sh) leaves existing editor configs intact and writes a snippet to merge when needed.
-
-<details>
-<summary><strong>VS Code</strong></summary>
-
-[Download the VSIX](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.2/razorforge-0.1.2-linux-x64.vsix) → **Extensions → … → Install from VSIX…**. Or run
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.2/install.sh | sh -s -- vscode
-```
-
-Choose **Format Document With… → Configure Default Formatter… → RazorForge** for each language. [Enable format on save](editors/vscode/README.md).
-
-</details>
-
-<details>
-<summary><strong>Rider 2026.3</strong></summary>
-
-[Download the plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.2/razorforge-jetbrains-0.1.2-linux-x64.zip) and leave it zipped. In **Settings → Plugins → ⚙ → Install Plugin from Disk…**, select the ZIP. Use **Tools → Format with RazorForge**. [File Watchers](editors/README.md#intellij-idea-and-rider) are an alternative for automatic formatting on save.
-
-</details>
-
-<details>
-<summary><strong>IntelliJ IDEA 2026.3</strong></summary>
-
-[Download the plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.2/razorforge-jetbrains-0.1.2-linux-x64.zip) and leave it zipped. In **Settings → Plugins → ⚙ → Install Plugin from Disk…**, select the ZIP. Use **Tools → Format with RazorForge**. [File Watchers](editors/README.md#intellij-idea-and-rider) are an alternative for automatic formatting on save.
-
-</details>
-
-<details>
-<summary><strong>Neovim 0.10+</strong></summary>
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.2/install.sh | sh -s -- nvim
-```
-
-Restart Neovim. Save a file or run `:RazorForge`. No plugin manager required. If you already use Conform, see the [manual setup](editors/README.md#neovim).
-
-</details>
-
-<details>
-<summary><strong>LazyVim</strong></summary>
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.2/install.sh | sh -s -- lazyvim
-```
-
-Restart LazyVim and use `<leader>cf` or save with autoformat enabled. This uses LazyVim’s existing Conform setup. Skip the plain Neovim installer.
-
-</details>
-
-<details>
-<summary><strong>Zed</strong></summary>
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.2/install.sh | sh -s -- zed
-```
-
-Restart Zed and save a file. Enable the [language extensions](editors/README.md#zed) you use. Razor files use HTML highlighting.
-
-</details>
-
-<details>
-<summary><strong>Helix</strong></summary>
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.2/install.sh | sh -s -- helix
-```
-
-Restart Helix and save a file or run `:format`. The built-in external formatter needs no plugin.
-
-</details>
 
 <details>
 <summary><strong>Copy a setup prompt for an AI assistant</strong></summary>
@@ -149,13 +86,84 @@ Verify with a temporary .razor file. Do not reformat my project.
 
 </details>
 
+<details>
+<summary><strong>VS Code</strong></summary>
+
+[Download the VSIX](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.3/razorforge-0.1.3-linux-x64.vsix) → **Extensions → … → Install from VSIX…**. Or run
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.3/install.sh | sh -s -- vscode
+```
+
+Choose **Format Document With… → Configure Default Formatter… → RazorForge** for each language. [Enable format on save](editors/vscode/README.md).
+
+</details>
+
+<details>
+<summary><strong>Rider 2026.3</strong></summary>
+
+[Download the plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.3/razorforge-jetbrains-0.1.3-linux-x64.zip) and leave it zipped. In **Settings → Plugins → ⚙ → Install Plugin from Disk…**, select the ZIP. Use **Tools → Format with RazorForge**. [File Watchers](editors/README.md#intellij-idea-and-rider) are an alternative for automatic formatting on save.
+
+</details>
+
+<details>
+<summary><strong>IntelliJ IDEA 2026.3</strong></summary>
+
+[Download the plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.3/razorforge-jetbrains-0.1.3-linux-x64.zip) and leave it zipped. In **Settings → Plugins → ⚙ → Install Plugin from Disk…**, select the ZIP. Use **Tools → Format with RazorForge**. [File Watchers](editors/README.md#intellij-idea-and-rider) are an alternative for automatic formatting on save.
+
+</details>
+
+<details>
+<summary><strong>Neovim 0.10+</strong></summary>
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.3/install.sh | sh -s -- nvim
+```
+
+Restart Neovim. Save a file or run `:RazorForge`. No plugin manager required. If you already use Conform, see the [manual setup](editors/README.md#neovim).
+
+</details>
+
+<details>
+<summary><strong>LazyVim</strong></summary>
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.3/install.sh | sh -s -- lazyvim
+```
+
+Restart LazyVim and use `<leader>cf` or save with autoformat enabled. This uses LazyVim’s existing Conform setup. Skip the plain Neovim installer.
+
+</details>
+
+<details>
+<summary><strong>Zed</strong></summary>
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.3/install.sh | sh -s -- zed
+```
+
+Restart Zed and save a file. Enable the [language extensions](editors/README.md#zed) you use. Razor files use HTML highlighting.
+
+</details>
+
+<details>
+<summary><strong>Helix</strong></summary>
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.3/install.sh | sh -s -- helix
+```
+
+Restart Helix and save a file or run `:format`. The built-in external formatter needs no plugin.
+
+</details>
+
 ## CLI and CI
 
 <details>
 <summary><strong>Install with mise · Linux x64</strong></summary>
 
 ```sh
-mise use -g github:ReynkeDeVos/razorforge@0.1.2
+mise use -g github:ReynkeDeVos/razorforge@0.1.3
 ```
 
 Omit `-g` to pin the tool in this project.
@@ -178,7 +186,7 @@ Uses the Linux x64 binary where available. Other hosts build from source.
 <summary><strong>Install with the shell script · Linux x64</strong></summary>
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.2/install.sh | sh -s -- cli
+curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.3/install.sh | sh -s -- cli
 ```
 
 Installs to `~/.local/bin`. Keep that directory on your PATH.
@@ -188,7 +196,7 @@ Installs to `~/.local/bin`. Keep that directory on your PATH.
 <details>
 <summary><strong>Download the binary · Linux x64</strong></summary>
 
-[Get the archive](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.2/razorforge-0.1.2-linux-x64.tar.gz) and [checksums](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.2/SHA256SUMS). Extract `razorforge` into a directory on your PATH.
+[Get the archive](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.3/razorforge-0.1.3-linux-x64.tar.gz) and [checksums](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.3/SHA256SUMS). Extract `razorforge` into a directory on your PATH.
 
 </details>
 
@@ -198,7 +206,7 @@ Installs to `~/.local/bin`. Keep that directory on your PATH.
 Requires stable Rust and a C compiler.
 
 ```sh
-cargo install --locked --git https://github.com/ReynkeDeVos/razorforge --tag v0.1.2
+cargo install --locked --git https://github.com/ReynkeDeVos/razorforge --tag v0.1.3
 ```
 
 </details>
