@@ -4,7 +4,9 @@
 
 RazorForge gives both files the same [CSharpier](https://csharpier.com/)-inspired layout. It also wraps component attributes, formats Razor expressions and handles plain CSS and JavaScript inside the page. The same Rust binary runs in your editor and in CI, with [Oxfmt](https://oxc.rs/docs/guide/usage/formatter.html)-inspired defaults for web assets.
 
-[▶ Watch the 30-second demo](https://cdn.jsdelivr.net/gh/ReynkeDeVos/razorforge@9b5cd40/docs/razorforge.mp4) · [Download MP4](docs/razorforge.mp4) · Silent, 48-column example. Default width is 100.
+https://github.com/user-attachments/assets/e9c41684-0fb8-4c5e-ad90-4b77290a728a
+
+[Download the 30-second demo](docs/razorforge.mp4) · [Music and sound credits](docs/audio-credits.md) · The demo uses 36 columns to show wrapping. The default is 100.
 
 **Linux x64** · [Download VS Code extension](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.3/razorforge-0.1.3-linux-x64.vsix) · [Download JetBrains plugin](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.3/razorforge-jetbrains-0.1.3-linux-x64.zip) · [Download CLI](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.3/razorforge-0.1.3-linux-x64.tar.gz) · [All releases](https://github.com/ReynkeDeVos/razorforge/releases)
 
