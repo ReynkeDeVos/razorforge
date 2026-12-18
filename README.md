@@ -6,7 +6,7 @@
 
 **Watch what changes on save.** Follow a Blazor click handler, inline CSS and a C# method as they reformat in place. Unmute for the mechanical keys and original soundtrack.
 
-https://github.com/user-attachments/assets/e47c4bb7-b288-43e7-8e78-f47edfc1fd4f
+https://github.com/user-attachments/assets/acc1632e-93b3-4032-9e62-711d2d72d3ad
 
 [Demo and audio credits](docs/audio-credits.md)
 
@@ -178,7 +178,7 @@ Restart Neovim. Save a file or run `:RazorForge`. No plugin manager required. If
 curl -fsSL https://raw.githubusercontent.com/ReynkeDeVos/razorforge/v0.1.6/install.sh | sh -s -- lazyvim
 ```
 
-Restart LazyVim and save with `:w`. If autoformat is off, run `:lua vim.b.autoformat = true` for this buffer. Use `<leader>cf` for a manual pass. This uses LazyVim’s Conform setup. Skip the plain Neovim installer.
+Restart LazyVim and press <kbd>Ctrl</kbd> + <kbd>S</kbd> to save. If autoformat is off, run `:lua vim.b.autoformat = true` for this buffer. Use `<leader>cf` for a manual pass. This uses LazyVim’s Conform setup. Skip the plain Neovim installer.
 
 </details>
 
