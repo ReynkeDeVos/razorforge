@@ -59,6 +59,16 @@ auto-format = true
 formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
 
 [[language]]
+name = "yaml"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
+name = "docker-compose"
+auto-format = true
+formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
+
+[[language]]
 name = "css"
 auto-format = true
 formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }

@@ -2,7 +2,7 @@ const { execFile } = require("node:child_process");
 
 const binary = process.platform === "win32" ? "razorforge.exe" : "razorforge";
 const pattern =
-  "**/*.{cs,csx,razor,cshtml,xml,csproj,props,targets,slnx,proj,resx,nuspec,runsettings,pubxml,config,ruleset,dcproj,html,htm,js,mjs,cjs,ts,mts,cts,slnf,webmanifest,json,jsonc,css,scss}";
+  "**/*.{cs,csx,razor,cshtml,xml,csproj,props,targets,slnx,proj,resx,nuspec,runsettings,pubxml,config,ruleset,dcproj,html,htm,js,mjs,cjs,ts,mts,cts,slnf,webmanifest,json,jsonc,yaml,yml,css,scss}";
 
 function format(executable, filename, input, signal) {
   return new Promise((resolve, reject) => {

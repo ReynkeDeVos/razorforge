@@ -116,15 +116,30 @@ fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
         );
         let mut walker = WalkBuilder::new(path);
         walker
+            .hidden(false)
             .require_git(false)
             .add_custom_ignore_filename(".razorforgeignore");
         walker.filter_entry(|e| {
-            e.depth() == 0
-                || !e.path().ends_with("wwwroot/lib")
-                    && !matches!(
-                        e.file_name().to_str(),
-                        Some("bin" | "obj" | "node_modules" | "target" | "dist")
-                    )
+            if e.depth() == 0 {
+                return true;
+            }
+            let name = e.file_name().to_string_lossy();
+            if name.starts_with('.') && !matches!(&*name, ".github" | ".gitlab-ci.yml") {
+                return false;
+            }
+            if let Some(parent) = e.path().parent() {
+                if e.depth() > 1 && parent.ends_with(".github") {
+                    return name == "workflows";
+                }
+                if e.depth() > 2 && parent.ends_with(".github/workflows") {
+                    return name.ends_with(".yaml") || name.ends_with(".yml");
+                }
+            }
+            !e.path().ends_with("wwwroot/lib")
+                && !matches!(
+                    name.as_ref(),
+                    "bin" | "obj" | "node_modules" | "target" | "dist"
+                )
         });
         for item in walker.build() {
             let item = item?;

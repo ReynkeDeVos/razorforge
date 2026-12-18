@@ -1,6 +1,6 @@
 [package]
 name = "razorforge"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 description = "An opinionated Rust formatter for C#, Razor, Blazor, MSBuild and web files"
 repository = "https://github.com/ReynkeDeVos/razorforge"
@@ -15,8 +15,10 @@ ec4rs = "1.2.0"
 ignore = "0.4.35"
 malva = "0.16.2"
 markup_fmt = "0.28.0"
+pretty_yaml = "0.6.0"
 rayon = "1.12.0"
 roxmltree = "0.21.3"
+saphyr-parser = "0.4.1"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 similar = "3.3.0"

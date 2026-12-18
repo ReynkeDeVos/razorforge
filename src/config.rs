@@ -40,7 +40,7 @@ impl Settings {
         } else {
             2
         };
-        let tabs = get("indent_style") == Some("tab");
+        let tabs = lang != Language::Yaml && get("indent_style") == Some("tab");
         let size = if tabs {
             size("tab_width", default_size)?
         } else {

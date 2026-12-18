@@ -18,7 +18,7 @@ public final class RazorForge extends AsyncDocumentFormattingService {
         "cs", "csx", "razor", "cshtml", "xml", "csproj", "props", "targets",
         "slnx", "proj", "resx", "nuspec", "runsettings", "pubxml", "config",
         "ruleset", "dcproj", "html", "htm", "js", "mjs", "cjs", "ts", "mts", "cts",
-        "slnf", "webmanifest", "json", "jsonc", "css", "scss"
+        "slnf", "webmanifest", "json", "jsonc", "yaml", "yml", "css", "scss"
     );
 
     public String getName() { return "RazorForge"; }

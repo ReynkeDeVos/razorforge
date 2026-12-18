@@ -17,7 +17,7 @@ node --test extension.test.js
 node package.js
 ```
 
-The last command runs VSCE locally and writes a file such as `razorforge-0.1.1-linux-x64.vsix`. For a custom Cargo target directory, pass the path to the host's release binary as the first argument to `package.js`. It never publishes the package.
+The last command runs VSCE locally and writes a file such as `razorforge-0.1.2-linux-x64.vsix`. For a custom Cargo target directory, pass the path to the host's release binary as the first argument to `package.js`. It never publishes the package.
 
 ## Manual CLI installation
 
@@ -38,7 +38,7 @@ Copy [razorforge.lua](lazyvim/razorforge.lua) into `~/.config/nvim/lua/plugins/`
 
 ## Zed
 
-Install the C#, HTML and XML language extensions. Merge [settings.json](zed/settings.json) into the project's `.zed/settings.json` or your user settings. Zed runs the [external formatter](https://zed.dev/docs/configuring-languages) on save with the real buffer path. The example uses the language names from Zed's [C# extension](https://github.com/zed-extensions/csharp) and associates Razor files with HTML for highlighting. RazorForge selects the Razor parser by extension. If you have a separate Razor language, move the HTML formatter entry to that language and remove the HTML association for Razor files.
+Zed includes [YAML support](https://zed.dev/docs/languages/yaml). Enable the C#, HTML and XML language extensions you use. Merge [settings.json](zed/settings.json) into the project's `.zed/settings.json` or your user settings. Zed runs the [external formatter](https://zed.dev/docs/configuring-languages) on save with the real buffer path. The example uses the language names from Zed's [C# extension](https://github.com/zed-extensions/csharp) and associates Razor files with HTML for highlighting. RazorForge selects the Razor parser by extension. If you have a separate Razor language, move the HTML formatter entry to that language and remove the HTML association for Razor files.
 
 ## Neovim
 
@@ -62,7 +62,7 @@ The [built-in language list](https://github.com/helix-editor/helix/blob/25.07.1/
 
 ## IntelliJ IDEA and Rider
 
-For JetBrains 2026.3 on Linux x64, install the [plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.1/razorforge-jetbrains-0.1.1-linux-x64.zip) from disk. It registers a whole-file formatting service and **Tools → Format with RazorForge**. The plugin includes the formatter. To build locally, use JDK 25, run `cargo build --release --locked` and then `editors/jetbrains/package.sh /path/to/rider`. The ZIP is written to `target/`.
+For JetBrains 2026.3 on Linux x64, install the [plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.2/razorforge-jetbrains-0.1.2-linux-x64.zip) from disk. It registers a whole-file formatting service and **Tools → Format with RazorForge**. The plugin includes the formatter. To build locally, use JDK 25, run `cargo build --release --locked` and then `editors/jetbrains/package.sh /path/to/rider`. The ZIP is written to `target/`.
 
 ### File Watchers alternative
 

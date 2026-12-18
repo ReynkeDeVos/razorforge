@@ -3,7 +3,7 @@
 file=${1##*/}
 case "$file" in
   *.cs|*.csx|*.razor|*.cshtml|*.xml|*.csproj|*.props|*.targets|*.slnx|*.proj|*.nuspec|*.runsettings|*.pubxml|*.resx|*.config|*.ruleset|*.dcproj|\
-  *.html|*.htm|*.js|*.mjs|*.cjs|*.ts|*.mts|*.cts|*.slnf|*.webmanifest|*.json|*.jsonc|*.css|*.scss)
+  *.html|*.htm|*.js|*.mjs|*.cjs|*.ts|*.mts|*.cts|*.slnf|*.webmanifest|*.json|*.jsonc|*.yaml|*.yml|*.css|*.scss)
     exec "$(dirname "$0")/razorforge" --stdin-filepath "$PWD/$file" ;;
   *) exec cat ;;
 esac

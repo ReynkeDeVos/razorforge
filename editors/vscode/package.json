@@ -1,10 +1,10 @@
 {
   "name": "razorforge",
   "displayName": "RazorForge",
-  "description": "Format C#, Razor, .NET XML and web files with the bundled RazorForge executable.",
+  "description": "Format C#, Razor, .NET XML, YAML and web files with the bundled RazorForge executable.",
   "publisher": "razorforge",
   "repository": "https://github.com/ReynkeDeVos/razorforge",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "engines": { "vscode": "^1.85.0" },
   "categories": ["Formatters"],
   "extensionKind": ["workspace"],

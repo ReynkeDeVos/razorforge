@@ -267,3 +267,80 @@ fn dotnet_web_project_scope() {
         "a {\n  color: red;\n}\n"
     );
 }
+
+#[test]
+fn yaml_preserves_workflows_and_compose_values() {
+    let ci = stable(
+        "ci.yml",
+        "on: [push,pull_request]\njobs:\n    build:\n        steps:\n          - run: |\n              dotnet build\n              echo \"${{ github.ref }}\"  \n",
+    );
+    assert_eq!(
+        ci,
+        "on: [push, pull_request]\njobs:\n  build:\n    steps:\n      - run: |\n          dotnet build\n          echo \"${{ github.ref }}\"  \n"
+    );
+    let compose = stable(
+        "compose.yaml",
+        "x-base: &base\n    restart:   always\nservices:\n    api:\n        <<: *base\n        image:   \"api:${TAG:-latest}\" # app\n",
+    );
+    assert_eq!(
+        compose,
+        "x-base: &base\n  restart: always\nservices:\n  api:\n    <<: *base\n    image: \"api:${TAG:-latest}\" # app\n"
+    );
+    for script in [
+        "run: |\n  echo hi",
+        "run: |+\n  echo hi\n\n\n",
+        "run: >-\n  dotnet\n  test\n",
+    ] {
+        assert_eq!(stable("ci.yaml", script), script);
+    }
+    assert_eq!(
+        stable("both.yml", "---\nx:   yes\n---\nx:   'no'"),
+        "---\nx: yes\n---\nx: \"no\"\n"
+    );
+}
+
+#[test]
+fn yaml_discovery_settings_and_no_overwrite() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    let workflow = root.join(".github/workflows");
+    fs::create_dir_all(&workflow).unwrap();
+    fs::write(
+        root.join(".editorconfig"),
+        "root=true\n[*.yml]\nindent_style=tab\nindent_size=4\nend_of_line=crlf\n",
+    )
+    .unwrap();
+    fs::write(root.join(".razorforgeignore"), "ignored.yml\n").unwrap();
+    for file in [
+        ".github/workflows/build.yml",
+        ".github/workflows/ignored.yml",
+        ".private.yml",
+        ".gitlab-ci.yml",
+    ] {
+        fs::write(root.join(file), "jobs:\n  build:   true").unwrap();
+    }
+    let run = || {
+        Command::new(env!("CARGO_BIN_EXE_razorforge"))
+            .current_dir(root)
+            .args(["format", "."])
+            .output()
+            .unwrap()
+    };
+    assert!(run().status.success());
+    for name in [".github/workflows/build.yml", ".gitlab-ci.yml"] {
+        assert_eq!(
+            fs::read_to_string(root.join(name)).unwrap(),
+            "jobs:\r\n    build: true\r\n"
+        );
+    }
+    for name in [".github/workflows/ignored.yml", ".private.yml"] {
+        assert_eq!(
+            fs::read_to_string(root.join(name)).unwrap(),
+            "jobs:\n  build:   true"
+        );
+    }
+    let broken = root.join("broken.yaml");
+    fs::write(&broken, "key: [broken").unwrap();
+    assert_eq!(run().status.code(), Some(2));
+    assert_eq!(fs::read_to_string(broken).unwrap(), "key: [broken");
+}

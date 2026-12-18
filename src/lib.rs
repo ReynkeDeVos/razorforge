@@ -3,6 +3,7 @@ mod csharp;
 mod razor;
 mod web;
 mod xml;
+mod yaml;
 
 use anyhow::{Result, bail};
 use std::path::Path;
@@ -60,10 +61,12 @@ enum Language {
     CSharp,
     Razor,
     Xml,
+    Yaml,
     Web,
 }
 fn language(ext: &str) -> Option<Language> {
     Some(match ext {
+        "yaml" | "yml" => Language::Yaml,
         "cs" | "csx" => Language::CSharp,
         "razor" | "cshtml" => Language::Razor,
         "csproj" | "slnx" | "proj" | "props" | "targets" | "xml" | "resx" | "config"
@@ -118,6 +121,7 @@ pub fn format(path: &Path, source: &str, width: Option<usize>) -> Result<String>
     let mut result = match lang {
         Language::CSharp => csharp::format(text, opts),
         Language::Razor => razor::format(text, opts),
+        Language::Yaml => yaml::format(text, opts),
         Language::Xml => xml::format(text, opts),
         Language::Web => {
             let config_json = ext == "json"
@@ -140,9 +144,19 @@ pub fn format(path: &Path, source: &str, width: Option<usize>) -> Result<String>
         }
     }
     .map_err(anyhow::Error::msg)?;
-    result.truncate(result.trim_end_matches('\n').len());
-    if cfg.final_newline && !result.is_empty() {
-        result.push('\n');
+    // A final YAML block scalar can include every trailing line break in its value.
+    let preserve_ending = if lang == Language::Yaml {
+        result.truncate(result.trim_end_matches('\n').len());
+        result.push_str(&text[text.trim_end_matches('\n').len()..]);
+        yaml::verify(text, &result)?
+    } else {
+        false
+    };
+    if !preserve_ending {
+        result.truncate(result.trim_end_matches('\n').len());
+        if cfg.final_newline && !result.is_empty() {
+            result.push('\n');
+        }
     }
     if cfg.eol != "\n" {
         result = result.replace('\n', cfg.eol);
