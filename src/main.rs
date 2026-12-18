@@ -198,7 +198,7 @@ fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
     Ok(files)
 }
 
-fn replace(path: &Path, original: &str, output: &str) -> Result<()> {
+fn replace(path: &Path, original: &[u8], output: &[u8]) -> Result<()> {
     let meta = fs::symlink_metadata(path)?;
     ensure!(
         meta.is_file() && !meta.permissions().readonly(),
@@ -210,38 +210,53 @@ fn replace(path: &Path, original: &str, output: &str) -> Result<()> {
         ensure!(meta.nlink() == 1, "refusing to replace a hard link");
     }
     let mut file = tempfile::NamedTempFile::new_in(path.parent().unwrap())?;
-    file.write_all(output.as_bytes())?;
+    file.write_all(output)?;
     file.as_file().set_permissions(meta.permissions())?;
-    ensure!(
-        fs::read(path)? == original.as_bytes(),
-        "file changed while formatting"
-    );
+    ensure!(fs::read(path)? == original, "file changed while formatting");
     file.persist(path)?;
     Ok(())
 }
 
 fn process(path: &Path, args: &Cli) -> Result<Option<String>> {
-    let input = if args.stdin_filepath.is_some() {
-        io::read_to_string(io::stdin().lock())?
+    let bytes = if args.stdin_filepath.is_some() {
+        io::read_to_string(io::stdin().lock())?.into_bytes()
     } else {
-        fs::read_to_string(path)?
+        fs::read(path)?
     };
+    let input = razorforge::decode(&bytes)?;
     let output = razorforge::format(path, &input, args.width)?;
     if !args.check && !args.write && !args.diff {
         return Ok(Some(output));
     }
+    let utf16 = matches!(bytes.as_slice(), [0xff, 0xfe, ..] | [0xfe, 0xff, ..]);
+    let output = if utf16 {
+        output.strip_prefix('\u{feff}').unwrap_or(&output)
+    } else {
+        &output
+    };
     if input == output {
         return Ok(None);
     }
     if args.write {
-        replace(path, &input, &output)?;
+        if utf16 {
+            let encode = if bytes[0] == 0xff {
+                u16::to_le_bytes
+            } else {
+                u16::to_be_bytes
+            };
+            let mut encoded = bytes[..2].to_vec();
+            encoded.extend(output.encode_utf16().flat_map(encode));
+            replace(path, &bytes, &encoded)?;
+        } else {
+            replace(path, &bytes, output.as_bytes())?;
+        }
         Ok(None)
     } else if args.quiet && args.check {
         Ok(Some(String::new()))
     } else if args.diff {
         let name = path.display().to_string();
         Ok(Some(
-            TextDiff::from_lines(&input, &output)
+            TextDiff::from_lines(input.as_ref(), output)
                 .unified_diff()
                 .header(&name, &name)
                 .to_string(),

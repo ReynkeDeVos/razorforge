@@ -3,16 +3,321 @@ use std::ops::Range;
 use tree_sitter::{Node, Parser};
 
 pub fn format(src: &str, opts: &Options) -> Result<String, String> {
+    if !src.contains(['<', '@']) {
+        return Ok(src.to_owned());
+    }
+    match render(src, opts, false) {
+        Ok(s) => Ok(s),
+        Err(original) => {
+            let output = render(src, opts, true)?;
+            if !src
+                .split_ascii_whitespace()
+                .flat_map(str::bytes)
+                .eq(output.split_ascii_whitespace().flat_map(str::bytes))
+            {
+                return Err(original);
+            }
+            Ok(output)
+        }
+    }
+}
+
+// For syntax the mixed grammar cannot represent, parse a byte-aligned view.
+// All printing still slices the original source, including protected comments.
+fn view(src: &str) -> Vec<u8> {
+    let mut bytes = src.as_bytes().to_vec();
+    let mut start = 0;
+    for line in src.split_inclusive('\n') {
+        let end = start + line.len();
+        let text = line.trim();
+        let name = text.split_whitespace().next().unwrap_or("");
+        if (text.starts_with('[') && text.ends_with(']') && text.contains(": "))
+            || matches!(
+                name,
+                "@using"
+                    | "@inherits"
+                    | "@inject"
+                    | "@model"
+                    | "@page"
+                    | "@addTagHelper"
+                    | "@removeTagHelper"
+                    | "@tagHelperPrefix"
+                    | "@typeparam"
+            ) && !text.starts_with("@using (")
+                && text.len() > name.len()
+        {
+            protect(
+                &mut bytes
+                    [start + line.len() - line.trim_start().len()..start + line.trim_end().len()],
+            );
+        }
+        start = end;
+    }
+    let mut i = 0;
+    while i < bytes.len() {
+        let rest = &bytes[i..];
+        if rest.starts_with(b"<tbody>")
+            && !src.contains("</tbody>")
+            && rest.windows(8).any(|s| s == b"</table>")
+        {
+            protect(&mut bytes[i..i + 7]);
+            i += 7;
+            continue;
+        }
+        if rest.starts_with(b"\"//") {
+            bytes[i + 1..i + 3].fill(b'x');
+            i += 3;
+            continue;
+        }
+        if (rest.starts_with(b"<script") || rest.starts_with(b"<style"))
+            && let Some(len) = rest.windows(2).position(|w| w == b"</")
+        {
+            let tag = if rest.starts_with(b"<script") {
+                b"</script>".as_slice()
+            } else {
+                b"</style>".as_slice()
+            };
+            if rest[len..].starts_with(tag) {
+                i += len + tag.len();
+                protect(&mut bytes[i - len - tag.len()..i]);
+                continue;
+            }
+        }
+        if (rest.starts_with(b"<!DOCTYPE ") || rest.starts_with(b"<!doctype "))
+            && let Some(len) = rest.iter().position(|&b| b == b'>')
+        {
+            protect(&mut bytes[i..=i + len]);
+            i += len + 1;
+            continue;
+        }
+        if rest.starts_with(b"<") {
+            let from = i + 1 + usize::from(rest.starts_with(b"</"));
+            let count = bytes[from..]
+                .iter()
+                .take_while(|&&b| b.is_ascii_alphanumeric() || b == b'_' || b >= 128)
+                .count();
+            for c in &mut bytes[from..from + count] {
+                if *c == b'_' || *c >= 128 {
+                    *c = b'x';
+                }
+            }
+        }
+        let rest = &bytes[i..];
+        if rest.starts_with(b"@*")
+            && let Some(n) = rest[2..].windows(2).position(|w| w == b"*@")
+        {
+            i += n + 4;
+            continue;
+        }
+        if rest.starts_with(b"@section ")
+            && let Some(n) = rest.iter().position(|&b| b == b'{')
+            && let Some(end) = balanced(&bytes, i + n, b'}')
+            && !bytes[i + n..end].contains(&b'<')
+        {
+            protect(&mut bytes[i..end]);
+            i = end;
+            continue;
+        }
+        if rest.starts_with(b"@code<") {
+            bytes[i] = b'x';
+            continue;
+        }
+        if (rest.starts_with(b"@code") && !rest.get(5).is_some_and(u8::is_ascii_alphabetic))
+            || (rest.starts_with(b"@functions")
+                && !rest.get(10).is_some_and(u8::is_ascii_alphabetic))
+            || rest.starts_with(b"@{")
+        {
+            let n = 1 + rest[1..]
+                .iter()
+                .take_while(|c| c.is_ascii_alphabetic())
+                .count();
+            let open = i
+                + n
+                + rest[n..]
+                    .iter()
+                    .take_while(|c| c.is_ascii_whitespace())
+                    .count();
+            if bytes.get(open) == Some(&b'{')
+                && let Some(end) = balanced(&bytes, open, b'}')
+            {
+                let body = &src[open + 1..end - 1];
+                if body.contains('#')
+                    || body.contains("@<")
+                    || body.contains("</")
+                    || body.contains("/>")
+                    || body.contains(" union ")
+                    || body.contains("@await ")
+                    || csharp::block(body, &Options::default(), 1, n > 1).is_ok()
+                {
+                    protect(&mut bytes[i..end]);
+                    i = end;
+                    continue;
+                }
+            }
+        }
+        if rest.starts_with(b"@") {
+            let name_len = 1 + rest[1..]
+                .iter()
+                .take_while(|c| c.is_ascii_alphanumeric() || b"_.:-".contains(c))
+                .count();
+            if name_len > 1
+                && rest[name_len..].starts_with(b"=")
+                && i > 0
+                && bytes[i - 1].is_ascii_whitespace()
+            {
+                bytes[i] = b'x';
+                i += name_len;
+                continue;
+            }
+            if name_len > 1
+                && rest[name_len..].starts_with(b"[\"")
+                && let Some(end) = balanced(&bytes, i + name_len, b']')
+            {
+                bytes[i + name_len + 1..end - 1].fill(b'x');
+                i = end;
+                continue;
+            }
+            let n = 1 + rest[1..]
+                .iter()
+                .take_while(|c| c.is_ascii_alphanumeric() || **c == b'_')
+                .count();
+            if n > 1 && rest[n..].starts_with(b"!(") {
+                bytes[i + n] = b'x';
+                i += n;
+                continue;
+            }
+            if n > 1
+                && rest[n..].starts_with(b"='")
+                && let Some(len) = rest[n + 2..].iter().position(|&c| c == b'\'')
+            {
+                bytes[i] = b'x';
+                i += n + len + 3;
+                continue;
+            }
+        }
+        let rest = &bytes[i..];
+        if rest.starts_with(b"@(")
+            && let Some(end) = balanced(&bytes, i + 1, b')')
+        {
+            bytes[i + 2..end - 1].fill(b'x');
+            i = end;
+            continue;
+        }
+        if rest.starts_with(b"=@(")
+            && let Some(end) = balanced(&bytes, i + 2, b')')
+        {
+            bytes[i + 1..end].fill(b'x');
+            bytes[i + 1] = b'"';
+            bytes[end - 1] = b'"';
+            i = end;
+            continue;
+        }
+        if bytes[i] == b'=' && i > 0 && bytes[i - 1].is_ascii_alphanumeric() {
+            let end = i
+                + 1
+                + rest[1..]
+                    .iter()
+                    .take_while(|&&c| c.is_ascii_alphanumeric() || b"@_.".contains(&c))
+                    .count();
+            if end == i + 2
+                && rest[1].is_ascii_digit()
+                && bytes
+                    .get(end)
+                    .is_some_and(|c| c.is_ascii_whitespace() || b"/>".contains(c))
+            {
+                bytes[i..end].fill(b'x');
+                i = end;
+                continue;
+            }
+            if end >= i + 3
+                && bytes
+                    .get(end)
+                    .is_some_and(|c| c.is_ascii_whitespace() || b"/>".contains(c))
+            {
+                bytes[i + 1..end].fill(b'x');
+                bytes[i + 1] = b'"';
+                bytes[end - 1] = b'"';
+                i = end;
+                continue;
+            }
+        }
+        if rest.starts_with(b"@@") {
+            bytes[i..i + 2].fill(b'x');
+        } else if rest.starts_with(b"@")
+            && (rest.starts_with(b"@class")
+                || rest.starts_with(b"@readonly")
+                || rest.starts_with(b"@operator")
+                || rest.starts_with(b"@object")
+                || bytes[..i]
+                    .iter()
+                    .rev()
+                    .find(|c| !c.is_ascii_whitespace())
+                    .is_some_and(|c| b"(,?=!".contains(c)))
+        {
+            bytes[i] = b'_';
+        }
+        i += 1;
+    }
+    bytes
+}
+
+fn protect(s: &mut [u8]) {
+    if s.len() >= 4 {
+        let n = s.len();
+        s.fill(b'x');
+        s[..2].copy_from_slice(b"@*");
+        s[n - 2..].copy_from_slice(b"*@");
+    }
+}
+
+fn balanced(bytes: &[u8], start: usize, close: u8) -> Option<usize> {
+    let mut depth = 1;
+    let mut pos = start + 1;
+    while pos < bytes.len() {
+        let ch = bytes[pos];
+        pos += 1;
+        if ch == bytes[start] {
+            depth += 1;
+        } else if ch == close {
+            depth -= 1;
+            if depth == 0 {
+                return Some(pos);
+            }
+        } else if ch == b'"' || (ch == b'\'' && !bytes[pos - 2].is_ascii_alphanumeric()) {
+            while pos < bytes.len() {
+                let next = bytes[pos];
+                pos += 1;
+                if next == b'\\' {
+                    pos += 1;
+                }
+                if next == ch {
+                    break;
+                }
+            }
+        } else if ch == b'/' && bytes.get(pos) == Some(&b'/') {
+            pos += bytes[pos..].iter().position(|c| *c == b'\n')?;
+        } else if ch == b'/' && bytes.get(pos) == Some(&b'*') {
+            pos += bytes[pos + 1..].windows(2).position(|w| w == b"*/")? + 3;
+        }
+    }
+    None
+}
+
+fn render(src: &str, opts: &Options, recover: bool) -> Result<String, String> {
     let mut parser = Parser::new();
     parser
         .set_language(&tree_sitter_razor_modern::LANGUAGE.into())
         .map_err(|e| e.to_string())?;
-    let tree = parser.parse(src, None).ok_or("Razor parsing failed")?;
+    let masked = recover.then(|| view(src));
+    let tree = parser
+        .parse(masked.as_deref().unwrap_or(src.as_bytes()), None)
+        .ok_or("Razor parsing failed")?;
     let root = tree.root_node();
     let f = Formatter {
         src,
         opts,
         level: 0,
+        recover,
     };
     let nodes = children(root);
     if nodes
@@ -26,7 +331,10 @@ pub fn format(src: &str, opts: &Options) -> Result<String, String> {
     }
     let output = f.content(0..src.len(), &nodes, 0, true)?;
     if output != src {
-        let formatted = parser.parse(&output, None).ok_or("Razor reparse failed")?;
+        let masked = recover.then(|| view(&output));
+        let formatted = parser
+            .parse(masked.as_deref().unwrap_or(output.as_bytes()), None)
+            .ok_or("Razor reparse failed")?;
         if formatted.root_node().has_error() {
             check_errors(formatted.root_node(), &output)
                 .map_err(|e| format!("Formatter produced {e}"))?;
@@ -124,6 +432,7 @@ struct Formatter<'a> {
     src: &'a str,
     opts: &'a Options,
     level: usize,
+    recover: bool,
 }
 
 impl<'a> Formatter<'a> {
@@ -194,6 +503,27 @@ impl<'a> Formatter<'a> {
         };
         let raw = self.raw(n);
         match n.kind() {
+            "razor_comment" if self.recover && raw.ends_with('}') => {
+                if let Some((head, body)) = raw[..raw.len() - 1].split_once('{')
+                    && matches!(head.trim(), "@code" | "@functions" | "@")
+                    && let Ok(code) = csharp::block(body, self.opts, depth + 1, head.trim() != "@")
+                    && !code.is_empty()
+                {
+                    let sep = if head.trim() == "@" {
+                        String::new()
+                    } else if self.opts.brace_new_line {
+                        self.line(depth)
+                    } else {
+                        " ".into()
+                    };
+                    return Ok(format!(
+                        "{}{sep}{{\n{code}{}}}",
+                        head.trim(),
+                        self.line(depth)
+                    ));
+                }
+                Ok(raw.into())
+            }
             "element" => child.element(n, depth),
             "block" => child.control(n, depth),
             _ if statement_block(n) => child.control(n, depth),
@@ -313,6 +643,20 @@ impl<'a> Formatter<'a> {
                 atoms.next();
                 continue;
             }
+            // The recovery tree can hide a whole unquoted lambda behind a
+            // placeholder. Keep its spaces and nested quotes inside one attribute.
+            if self.recover
+                && self.src[pos..range.end].starts_with("@(")
+                && let Some(end) = balanced(self.src.as_bytes(), pos + 1, b')')
+                && end <= range.end
+            {
+                word.push_str(&self.src[pos..end]);
+                pos = end;
+                while atoms.peek().is_some_and(|atom| atom.start_byte() < end) {
+                    atoms.next();
+                }
+                continue;
+            }
             let ch = self.src[pos..].chars().next().unwrap();
             pos += ch.len_utf8();
             if quote == Some(ch) {
@@ -400,6 +744,7 @@ impl<'a> Formatter<'a> {
             "pre" | "textarea" | "text" | "code" | "svg" | "title" => out.push_str(body),
             "script" | "style" => {
                 if pure
+                    && !self.recover
                     && !body.contains('@')
                     && !body.trim().is_empty()
                     && let Ok(code) = web::format(body, self.opts, depth + 1, name == "style")
@@ -578,9 +923,9 @@ impl<'a> Formatter<'a> {
                     let code = &self.src[range];
                     match csharp::block(code, self.opts, depth, members) {
                         Ok(formatted) => lines.push(formatted),
-                        Err(error) if !members && code.contains('<') => {
+                        Err(error) if !members && (code.contains('<') || code.contains('@')) => {
                             for &stmt in &nodes[..end] {
-                                if statement_block(stmt) {
+                                if statement_block(stmt) || stmt.kind() == "block" {
                                     lines.push(format!("{indent}{}", self.node(stmt, depth)?));
                                 } else {
                                     lines.push(

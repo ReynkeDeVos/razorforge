@@ -28,7 +28,28 @@ pub fn document(src: &str, opts: &Options, ext: &str) -> Result<String, String> 
             } else {
                 malva::Syntax::Scss
             };
-            malva::format_text(src, syntax, &cfg).map_err(|e| e.to_string())
+            let print = |s: &str| malva::format_text(s, syntax, &cfg).map_err(|e| e.to_string());
+            // Razor escapes CSS at-rules. Old IE media queries use an escaped zero.
+            match print(src) {
+                Err(e)
+                    if src.contains("@@media")
+                        && !src.replace("@@media", "").contains("@media") =>
+                {
+                    let formatted = print(&src.replace("@@media", "@media"))?;
+                    if formatted.matches("@media").count() != src.matches("@@media").count() {
+                        return Err(e);
+                    }
+                    Ok(formatted.replace("@media", "@@media"))
+                }
+                Err(e) if src.contains(r"0 \0") && !src.contains("987654321px") => {
+                    let formatted = print(&src.replace(r"0 \0", "987654321px"))?;
+                    if formatted.matches("987654321px").count() != src.matches(r"0 \0").count() {
+                        return Err(e);
+                    }
+                    Ok(formatted.replace("987654321px", r"0 \0"))
+                }
+                result => result,
+            }
         }
         "html" | "htm" => {
             let mut cfg = markup_fmt::config::FormatOptions::default();
@@ -54,6 +75,24 @@ pub fn document(src: &str, opts: &Options, ext: &str) -> Result<String, String> 
         "json" | "jsonc" => {
             if ext == "json" {
                 serde_json::from_str::<serde::de::IgnoredAny>(src).map_err(|e| e.to_string())?;
+            } else {
+                // dprint also accepts JSON5. Only extend JSON with comments and trailing commas.
+                let opts = jsonc_parser::ParseOptions {
+                    allow_comments: true,
+                    allow_trailing_commas: true,
+                    allow_loose_object_property_names: false,
+                    allow_missing_commas: false,
+                    allow_single_quoted_strings: false,
+                    allow_hexadecimal_numbers: false,
+                    allow_unary_plus_numbers: false,
+                    allow_bare_decimal_point_numbers: false,
+                    allow_non_finite_numbers: false,
+                    allow_extended_string_escapes: false,
+                };
+                jsonc_parser::parse_to_ast(src, &Default::default(), &opts)
+                    .map_err(|e| e.to_string())?
+                    .value
+                    .ok_or("expected JSON value")?;
             }
             let cfg = json::configuration::ConfigurationBuilder::new()
                 .line_width(opts.width as u32)

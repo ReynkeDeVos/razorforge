@@ -32,7 +32,106 @@ pub fn expression(src: &str, opts: &Options) -> Result<String, String> {
     )
 }
 
+// Work around grammar ambiguities only in the parser's copy. Keep byte offsets
+// identical so layout and both syntax checks always use the original spelling.
+fn parser_input(src: &str) -> String {
+    let mut input = src.replace("'\0'", "'x'");
+    for (i, _) in src.match_indices("async") {
+        if !src[..i].ends_with(|c: char| c.is_alphanumeric() || c == '_')
+            && src[i + 5..].trim_start().starts_with([':', ')'])
+        {
+            input.replace_range(i..i + 5, "axync");
+        }
+    }
+    let mut offset = 0;
+    for line in src.split_inclusive('\n') {
+        offset += line.len();
+        let directive = line.trim_start();
+        let start = offset - directive.len();
+        if let Some(rest) = directive.strip_prefix("#pragma checksum \"")
+            && let Some((path, _)) = rest.split_once('"')
+        {
+            let i = offset - rest.len();
+            input.replace_range(i..i + path.len(), &path.replace('\\', "/"));
+        } else if directive.starts_with("#elseif (") && directive.trim_end().ends_with(')') {
+            // .NET templates spell #elif as #elseif.
+            input.replace_range(start..start + 7, "#elif  ");
+        } else if directive.starts_with("#if (")
+            && let Some((_, value)) = directive.split_once("== \"")
+            && let Some(name) = value.trim_end().strip_suffix("\")")
+            && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
+        {
+            let i = offset - value.len() - 1;
+            input.replace_range(i..i + name.len() + 2, &format!("_{name}_"));
+        }
+    }
+    input
+}
+
+// Tree-sitter treats everything after #elif as opaque. Check the other
+// template expansions too, including declarations sharing a single body.
+fn check_template(parser: &mut Parser, src: &str, input: &str, root: Node) -> Result<(), String> {
+    let mut alternate: Vec<_> = input.lines().collect();
+    let mut fallback = alternate.clone();
+    let mut stack = Vec::new();
+    let mut offset = 0;
+    for (i, line) in src.split_inclusive('\n').enumerate() {
+        offset += line.len();
+        let line = line.trim_start();
+        let start = offset - line.len();
+        if !line.starts_with('#')
+            || !root
+                .descendant_for_byte_range(start, start + 1)
+                .is_some_and(|node| matches!(node.kind(), "#" | "preproc_else"))
+        {
+            continue;
+        }
+        let line = line.trim_end();
+        if line.starts_with("#if ") {
+            stack.push((i, false));
+        } else if line == "#endif" {
+            stack.pop();
+        } else if let Some(condition) = line.strip_prefix("#elseif (") {
+            let Some((start, seen)) = stack.last_mut() else {
+                return Err(format!("orphan template branch at {}", i + 1));
+            };
+            let name = condition.strip_suffix(')').unwrap_or_default();
+            if *seen || name.is_empty() || !name.chars().all(|c| c.is_alphanumeric() || c == '_') {
+                return Err(format!("unsupported template condition at {}", i + 1));
+            }
+            alternate[*start + 1..=i].fill("");
+            *seen = true;
+        } else if line == "#else"
+            && let Some(&(start, true)) = stack.last()
+        {
+            fallback[start + 1..=i].fill("");
+        }
+    }
+    if !stack.is_empty() {
+        return Err("unclosed template conditional".into());
+    }
+    parse_checked(parser, &alternate.join("\n"))?;
+    parse_checked(parser, &fallback.join("\n"))?;
+    Ok(())
+}
+
 fn parse(parser: &mut Parser, src: &str) -> Result<Tree, String> {
+    let template = src.contains("#elseif (");
+    if !template && !src.contains('\0') {
+        let result = parse_checked(parser, src);
+        if result.is_ok() {
+            return result;
+        }
+    }
+    let input = parser_input(src);
+    let tree = parse_checked(parser, &input)?;
+    if template {
+        check_template(parser, src, &input, tree.root_node())?;
+    }
+    Ok(tree)
+}
+
+fn parse_checked(parser: &mut Parser, src: &str) -> Result<Tree, String> {
     let tree = parser.parse(src, None).ok_or("C# parsing failed")?;
     let mut n = tree.root_node();
     if n.has_error() {
@@ -215,6 +314,30 @@ struct Layout<'a> {
 }
 
 impl<'a> Layout<'a> {
+    fn token(
+        &self,
+        text: &'a str,
+        kind: &'a str,
+        parent: &'a str,
+        depth: usize,
+        start: usize,
+    ) -> Token<'a> {
+        let mut t = Token {
+            text,
+            parent,
+            kind,
+            depth,
+            wrap: None,
+            gap: Gap::Tight,
+            end: start + text.len(),
+        };
+        if let Some(prev) = self.tokens.last() {
+            let between = &self.src[prev.end..start];
+            t.gap = gap(prev, &t, between, self.opts);
+        }
+        t
+    }
+
     fn collect(
         &mut self,
         n: Node<'a>,
@@ -236,19 +359,7 @@ impl<'a> Layout<'a> {
             if text.is_empty() {
                 return Ok(());
             }
-            let mut t = Token {
-                text,
-                parent,
-                kind,
-                depth,
-                wrap: None,
-                gap: Gap::Tight,
-                end: n.start_byte() + text.len(),
-            };
-            if let Some(prev) = self.tokens.last() {
-                let between = &self.src[prev.end..n.start_byte()];
-                t.gap = gap(prev, &t, between, self.opts);
-            }
+            let mut t = self.token(text, kind, parent, depth, n.start_byte());
             if t.text == "]"
                 && parent == "attribute_list"
                 && !matches!(outer, "parameter" | "type_parameter" | "lambda_expression")
@@ -290,6 +401,18 @@ impl<'a> Layout<'a> {
             });
         for child in n.children(&mut cursor) {
             let k = child.kind();
+            // The grammar hides the opening paren of (x, out y) => ... .
+            if kind == "lambda_expression" {
+                let from = self
+                    .tokens
+                    .last()
+                    .map_or(n.start_byte(), |t| t.end.max(n.start_byte()));
+                let before = self.src[from..child.start_byte()].trim_start();
+                if before.starts_with('(') {
+                    let pos = child.start_byte() - before.len();
+                    self.tokens.push(self.token("(", "(", kind, depth, pos));
+                }
+            }
             if k == "}" {
                 inside = false
             }
@@ -742,6 +865,45 @@ mod tests {
         let out = format(src, opts).unwrap();
         assert_eq!(format(&out, opts).unwrap(), out);
         out
+    }
+
+    #[test]
+    fn contextual_async_and_implicit_lambda_modifiers() {
+        let o = Options::default();
+        let out = stable("void F(bool async){if(!async)F(async:true);}", &o);
+        assert!(out.contains("if (!async)"));
+        assert!(out.contains("F(async: true);"));
+        assert_eq!(
+            stable("var f=static (x,out y,z)=>x;", &o),
+            "var f = static (x, out y, z) => x;"
+        );
+        assert!(format("F(async:);", &o).is_err());
+    }
+
+    #[test]
+    fn original_literal_and_checksum_bytes_survive_parsing() {
+        let o = Options::default();
+        let pragma =
+            r#"#pragma checksum "D:\k\a.cshtml" "{ff1816ec-aa5e-4d10-87f7-6f4963833460}" "abcd""#;
+        assert_eq!(
+            stable(&format!("{pragma}\nvar c='\0';"), &o),
+            format!("{pragma}\nvar c = '\0';")
+        );
+        assert!(format("var c='\0';class Root;\n}", &o).is_err());
+        assert!(format(&format!("{pragma}\nF(new[] {{1}};"), &o).is_err());
+    }
+
+    #[test]
+    fn template_alternatives_share_a_body() {
+        let o = Options::default();
+        let src = "#if (hostIdentifier == \"vs\")\nclass A\n#elseif (Graph)\nclass B\n#else\nclass C\n#endif\n{\n}";
+        assert_eq!(stable(src, &o), src);
+        for branch in ["class A", "class B", "class C"] {
+            assert!(format(&src.replace(branch, "class }"), &o).is_err());
+        }
+        let literal = "var text = \"\"\"\n#elseif (Graph)\n\"\"\";";
+        assert_eq!(stable(literal, &o), literal);
+        assert!(format(&src.replace("(Graph)", "()"), &o).is_err());
     }
 
     #[test]

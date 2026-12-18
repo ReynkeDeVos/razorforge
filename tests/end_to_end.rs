@@ -424,3 +424,89 @@ fn large_project_regressions() {
         "<style>\n    /* first\n        second */\n    p{color:red}\n</style>",
     );
 }
+
+#[test]
+fn mixed_razor_keeps_literals_and_formats_recoverable_regions() {
+    let source = r#"@using Example;
+<div><Widget @onclick=@(() => Save("a  b")) Value=1/></div>
+@code { void Save(string value){ Log(value); } }"#;
+    let out = stable("Page.razor", source);
+    assert!(out.contains(r#"@onclick=@(() => Save("a  b"))"#), "{out}");
+    assert!(
+        out.contains("    <Widget") && out.contains("        Log(value);"),
+        "{out}"
+    );
+    let out = stable(
+        "List.cshtml",
+        "@model (int Id, string Name)\n<div><p>@Model.Name</p></div>",
+    );
+    assert!(out.contains("\n    <p>@Model.Name</p>"));
+    let fragment = r#"@code { RenderFragment Body => @<div>It's @Name</div>; }"#;
+    let out = stable(
+        "Card.razor",
+        &format!("@using Foo;\n<div><p>Text</p></div>\n{fragment}"),
+    );
+    assert!(out.contains(fragment) && out.contains("\n    <p>Text</p>"));
+    for input in [
+        "@using Foo;\n<div></p>",
+        "@{ <span> }\n</span>",
+        "@code { void Bad( }",
+    ] {
+        assert!(
+            format("Page.razor".as_ref(), input, None).is_err(),
+            "{input}"
+        );
+    }
+}
+
+#[test]
+fn utf16_disk_format_preserves_endianness_and_rejects_bad_units() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("Page.razor");
+    let run = |cmd: &str| {
+        Command::new(env!("CARGO_BIN_EXE_razorforge"))
+            .arg(cmd)
+            .arg(&path)
+            .output()
+            .unwrap()
+            .status
+            .code()
+    };
+    for encode in [u16::to_le_bytes as fn(u16) -> [u8; 2], u16::to_be_bytes] {
+        let bytes = |s: &str| s.encode_utf16().flat_map(encode).collect::<Vec<_>>();
+        fs::write(&path, bytes("\u{feff}<div><p>☃️🚀</p></div>")).unwrap();
+        assert_eq!(run("format"), Some(0));
+        assert_eq!(
+            fs::read(&path).unwrap(),
+            bytes("\u{feff}<div>\n    <p>☃️🚀</p>\n</div>\n")
+        );
+        assert_eq!(run("check"), Some(0));
+    }
+    for broken in [&[255u8, 254, 1][..], &[255, 254, 0, 216]] {
+        fs::write(&path, broken).unwrap();
+        assert_eq!(run("format"), Some(2));
+        assert_eq!(fs::read(&path).unwrap(), broken);
+    }
+}
+
+#[test]
+fn web_config_comments_and_css_escapes() {
+    assert!(stable("test.recipe.json", "{\n// keep\n\"name\":1,\n}").contains("// keep"));
+    for bad in ["{bad:1}", "{\"x\":1 \"y\":2}", "[1,"] {
+        assert!(format("invalid.json".as_ref(), bad, None).is_err());
+    }
+    for input in [
+        r"@media screen and (min-width: 0 \0){p{color:red}}",
+        "@@media print{p{color:red}}",
+    ] {
+        let result = stable("theme.css", input);
+        assert!(
+            result.contains("color: red")
+                && result.contains(if input.starts_with("@@") {
+                    "@@media"
+                } else {
+                    r"0 \0"
+                })
+        );
+    }
+}

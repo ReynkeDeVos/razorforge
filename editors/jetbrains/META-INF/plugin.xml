@@ -2,7 +2,7 @@
   <id>dev.reynkedevos.razorforge</id>
   <name>RazorForge</name>
   <vendor url="https://github.com/ReynkeDeVos/razorforge">ReynkeDeVos</vendor>
-  <version>0.1.3</version>
+  <version>0.1.4</version>
   <idea-version since-build="263" />
   <description>Use the bundled RazorForge formatter for whole-file Reformat Code in C#, Razor, XML, YAML and web files. Linux x64.</description>
   <depends>com.intellij.modules.platform</depends>

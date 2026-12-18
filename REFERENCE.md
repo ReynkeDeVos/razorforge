@@ -87,7 +87,7 @@ Supported properties include `tab_width`, `end_of_line`, `charset` (UTF-8 BOM ha
 
 ## Limits
 
-This is an early release. Unsupported or incomplete syntax can fail formatting. Interpolated strings and conditional compilation sections can retain their original layout. Razor files with `@preservewhitespace true` skip layout changes. Ambiguous embedded scripts and styles can be preserved as written. Check rendered pages where whitespace matters. Inputs must be UTF-8. XML DTDs are unsupported. Atomic replacements preserve file permissions, but can change ownership and extended metadata.
+This is an early release. Unsupported or incomplete syntax can fail formatting. Interpolated strings and conditional compilation sections can retain their original layout. Razor files with `@preservewhitespace true` skip layout changes. Ambiguous embedded scripts and styles can be preserved as written. Check rendered pages where whitespace matters. Editor buffers use UTF-8. Disk files can also use BOM-marked UTF-16 in either byte order. The CLI preserves that encoding on write. JSON files accept comments and trailing commas. Some mixed Razor constructs retain their internal formatting. See the [remaining project test failures](benchmarks/remaining.md). XML DTDs are unsupported. Atomic replacements preserve file permissions, but can change ownership and extended metadata.
 
 ## Development
 

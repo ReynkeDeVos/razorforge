@@ -88,17 +88,39 @@ pub fn supported(path: &Path) -> bool {
     language(&extension(path)).is_some()
 }
 
+// Disk formatting preserves the original UTF-16 byte order. Editor buffers use UTF-8.
+pub fn decode(bytes: &[u8]) -> Result<std::borrow::Cow<'_, str>> {
+    if !matches!(bytes, [0xff, 0xfe, ..] | [0xfe, 0xff, ..]) {
+        return Ok(std::str::from_utf8(bytes)?.into());
+    }
+    if !bytes.len().is_multiple_of(2) {
+        bail!("truncated UTF-16 code unit");
+    }
+    let decode = if bytes[0] == 0xff {
+        u16::from_le_bytes
+    } else {
+        u16::from_be_bytes
+    };
+    let units = bytes[2..].as_chunks::<2>().0.iter().copied().map(decode);
+    Ok(char::decode_utf16(units)
+        .collect::<Result<String, _>>()?
+        .into())
+}
+
 pub fn print_config(path: &Path, width: Option<usize>) -> Result<String> {
     let Some(lang) = language(&extension(path)) else {
         bail!("unsupported filename: {}", path.display())
     };
-    let text = match std::fs::read_to_string(path) {
+    let bytes = match std::fs::read(path) {
         Ok(text) => text,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Vec::new(),
         Err(e) => return Err(e.into()),
     };
     Ok(serde_json::to_string_pretty(&config::Settings::load(
-        path, lang, &text, width,
+        path,
+        lang,
+        &decode(&bytes)?,
+        width,
     )?)?)
 }
 
@@ -107,7 +129,9 @@ pub fn format(path: &Path, source: &str, width: Option<usize>) -> Result<String>
     let Some(lang) = language(&ext) else {
         bail!("unsupported file extension .{ext}")
     };
-    if source.contains('\0') {
+    if source.contains('\0')
+        && !(lang == Language::CSharp && !source.replace("'\0'", "").contains('\0'))
+    {
         bail!("expected UTF-8 text without NUL bytes")
     }
     let cfg = config::Settings::load(path, lang, source, width)?;
@@ -126,20 +150,9 @@ pub fn format(path: &Path, source: &str, width: Option<usize>) -> Result<String>
         Language::Yaml => yaml::format(text, opts),
         Language::Xml => xml::format(text, opts),
         Language::Web => {
-            let config_json = ext == "json"
-                && path.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
-                    n.starts_with("appsettings.")
-                        || matches!(
-                            n,
-                            "tsconfig.json"
-                                | "jsconfig.json"
-                                | "launchSettings.json"
-                                | "global.json"
-                        )
-                });
             let syntax = match ext.as_str() {
                 "slnf" | "webmanifest" => "json",
-                _ if config_json => "jsonc",
+                "json" => "jsonc",
                 _ => &ext,
             };
             web::document(text, opts, syntax)
