@@ -253,12 +253,14 @@ cargo install --locked --git https://github.com/ReynkeDeVos/razorforge --tag v0.
 
 ## Project settings
 
-Keep snapshots and deliberate syntax errors out of format-on-save and CI with [`.razorforgeignore`](REFERENCE.md#cli). Put one Git-style pattern per line in the project root.
+Keep snapshots and deliberate syntax errors out of format-on-save and CI with [`.razorforgeignore`](REFERENCE.md#ignoring-files). Put one Git-style pattern per line in the project root.
 
 ```gitignore
 **/Snapshots/
 **/*.generated.cs
 ```
+
+To keep a hand-formatted C# statement or member, put `// razorforge-ignore` above it. For Razor markup, put `@* razorforge-ignore *@` above the element or component. [Inline ignores](REFERENCE.md#inline-ignores) also support ranges, XML elements and existing CSharpier comments.
 
 No config file is required. To start from a [preset](REFERENCE.md#presets-and-sorting), run `razorforge init --help`. Editors and CI share the same `.editorconfig`. [Sorting named JS and TS imports and exports](REFERENCE.md#presets-and-sorting) is opt-in.
 

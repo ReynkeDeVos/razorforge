@@ -1,5 +1,6 @@
 mod config;
 mod csharp;
+mod inline_ignore;
 mod razor;
 mod template;
 mod web;

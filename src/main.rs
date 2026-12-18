@@ -120,26 +120,31 @@ enum Command {
     Version,
 }
 
-fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
+fn files(paths: &[PathBuf], verbose: bool) -> Result<Vec<PathBuf>> {
     let mut files = Vec::new();
+    let mut skipped = false;
     for path in paths {
         let kind = fs::symlink_metadata(path)
             .with_context(|| path.display().to_string())?
             .file_type();
-        if kind.is_file() {
-            ensure!(
-                razorforge::supported(path),
-                "unsupported file: {}",
-                path.display()
-            );
-            files.push(path.clone());
-            continue;
-        }
         ensure!(
-            kind.is_dir(),
+            kind.is_dir() || kind.is_file(),
             "expected regular file or directory: {}",
             path.display()
         );
+        ensure!(
+            kind.is_dir() || razorforge::supported(path),
+            "unsupported file: {}",
+            path.display()
+        );
+        if ignored(path, kind.is_dir(), verbose)? {
+            skipped = true;
+            continue;
+        }
+        if kind.is_file() {
+            files.push(path.clone());
+            continue;
+        }
         let mut walker = WalkBuilder::new(path);
         walker
             .hidden(false)
@@ -194,7 +199,7 @@ fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
     }
     files.sort_unstable();
     files.dedup();
-    ensure!(!files.is_empty(), "no supported files found");
+    ensure!(skipped || !files.is_empty(), "no supported files found");
     Ok(files)
 }
 
@@ -217,9 +222,9 @@ fn replace(path: &Path, original: &[u8], output: &[u8]) -> Result<()> {
     Ok(())
 }
 
-// Editor buffers and file watchers bypass the directory walker.
-fn ignored_on_save(path: &Path) -> Result<bool> {
-    let path = std::path::absolute(path)?;
+// The walker only filters descendants, not its starting paths or editor buffers.
+fn ignored(input: &Path, is_dir: bool, verbose: bool) -> Result<bool> {
+    let path = std::path::absolute(input)?;
     for dir in path.ancestors().skip(1) {
         let file = dir.join(".razorforgeignore");
         if !file.try_exists()? {
@@ -229,8 +234,11 @@ fn ignored_on_save(path: &Path) -> Result<bool> {
         if let Some(error) = error {
             return Err(error.into());
         }
-        let matched = rules.matched_path_or_any_parents(&path, false);
+        let matched = rules.matched_path_or_any_parents(&path, is_dir);
         if !matched.is_none() {
+            if verbose && matched.is_ignore() {
+                eprintln!("Ignored {} (.razorforgeignore)", input.display());
+            }
             return Ok(matched.is_ignore());
         }
     }
@@ -244,17 +252,8 @@ fn process(path: &Path, args: &Cli) -> Result<Option<String>> {
         fs::read(path)?
     };
     let input = razorforge::decode(&bytes)?;
-    if (args.stdin_filepath.is_some()
-        || args
-            .paths
-            .binary_search_by(|p| p.as_path().cmp(path))
-            .is_ok())
-        && ignored_on_save(path)?
-    {
-        if args.verbose {
-            eprintln!("Ignored {} (.razorforgeignore)", path.display());
-        }
-        return Ok((!args.write && !args.diff && !args.check).then(|| input.into_owned()));
+    if args.stdin_filepath.is_some() && ignored(path, false, args.verbose)? {
+        return Ok((!args.diff && !args.check).then(|| input.into_owned()));
     }
     let output = razorforge::format(path, &input, args.width)?;
     if args.verbose
@@ -331,7 +330,7 @@ fn run(mut args: Cli) -> Result<u8> {
             }
             Command::ListFiles { paths } => {
                 let mut out = io::stdout().lock();
-                for file in files(&paths)? {
+                for file in files(&paths, args.verbose)? {
                     writeln!(out, "{}", file.display())?;
                 }
                 return Ok(0);
@@ -385,17 +384,21 @@ fn run(mut args: Cli) -> Result<u8> {
             .build_global()?;
     }
 
-    args.paths.sort_unstable();
-    let paths = match &args.stdin_filepath {
-        Some(p) => vec![p.clone()],
-        None => files(&args.paths)?,
-    };
-    if !args.write
-        && !args.check
-        && !args.diff
-        && (paths.len() != 1 || args.paths.first().is_some_and(|p| p.is_dir()))
+    let print_source = !args.write && !args.check && !args.diff;
+    if print_source
+        && args.stdin_filepath.is_none()
+        && (args.paths.len() != 1 || args.paths[0].is_dir())
     {
         bail!("choose --check, --diff or --write for multiple files or directories");
+    }
+    let paths = match &args.stdin_filepath {
+        Some(p) => vec![p.clone()],
+        None => files(&args.paths, args.verbose)?,
+    };
+    if print_source && paths.is_empty() {
+        // An explicitly ignored file still needs to round-trip through stdout.
+        io::stdout().write_all(razorforge::decode(&fs::read(&args.paths[0])?)?.as_bytes())?;
+        return Ok(0);
     }
     let format_one =
         |path: &PathBuf| process(path, &args).with_context(|| path.display().to_string());

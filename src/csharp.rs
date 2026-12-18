@@ -1,4 +1,5 @@
 use crate::Options;
+use crate::inline_ignore::{InlineIgnore, directive};
 use std::{borrow::Cow, ops::Range};
 use tree_sitter::{Node, Parser, Tree};
 
@@ -237,7 +238,7 @@ fn rewrite(
             .bytes()
             .filter(|b| !b.is_ascii_whitespace())
             .eq(output.bytes().filter(|b| !b.is_ascii_whitespace()))
-            || !unchanged(tree.root_node(), check.root_node(), &input, &formatted)
+            || !unchanged(tree.root_node(), check.root_node(), &input, &formatted, 0)
         {
             return Err("formatting would change C# syntax or tokens".into());
         }
@@ -261,8 +262,8 @@ fn atomic(node: Node) -> bool {
         || node.kind().starts_with("preproc_")
 }
 
-fn unchanged(a: Node, b: Node, left: &str, right: &str) -> bool {
-    if a.kind_id() != b.kind_id() || a.child_count() != b.child_count() {
+fn unchanged(a: Node, b: Node, left: &str, right: &str, level: usize) -> bool {
+    if level > 512 || a.kind_id() != b.kind_id() || a.child_count() != b.child_count() {
         return false;
     }
     if a.kind() == "documentation_comment" {
@@ -277,7 +278,7 @@ fn unchanged(a: Node, b: Node, left: &str, right: &str) -> bool {
     }
     a.children(&mut a.walk())
         .zip(b.children(&mut b.walk()))
-        .all(|(x, y)| unchanged(x, y, left, right))
+        .all(|(x, y)| unchanged(x, y, left, right, level + 1))
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -452,7 +453,15 @@ impl<'a> Layout<'a> {
                 !self.src[child.byte_range()].trim_end().ends_with(';')
                     && child.kind() == "accessor_declaration"
             });
-        for child in n.children(&mut cursor) {
+        let marker = |node: Node| {
+            if node.kind() != "comment" {
+                return None;
+            }
+            directive(self.src[node.byte_range()].strip_prefix("//")?)
+        };
+        let mut ignore = InlineIgnore::default();
+        let mut children = n.children(&mut cursor);
+        while let Some(child) = children.next() {
             let k = child.kind();
             // The grammar hides the opening paren of (x, out y) => ... .
             if kind == "lambda_expression" {
@@ -494,14 +503,28 @@ impl<'a> Layout<'a> {
                     && k == kind
                     && n.child_by_field_name("operator").map(|op| op.kind_id())
                         == child.child_by_field_name("operator").map(|op| op.kind_id());
-            self.collect(
-                child,
-                context,
-                parent,
-                depth + usize::from(inside || after_label || unbraced),
-                level + 1,
-                if share { group } else { None },
-            )?;
+            let child_depth = depth + usize::from(inside || after_label || unbraced);
+            if let Some(last) = ignore.end(child, &mut children, marker, || {
+                k.ends_with("_statement") || k.ends_with("_declaration") || k == "block"
+            })? {
+                let start = child.start_byte();
+                self.tokens.push(self.token(
+                    &self.src[start..last.end_byte()],
+                    if k == "comment" { "comment" } else { "ignored" },
+                    context,
+                    child_depth,
+                    start,
+                ));
+            } else {
+                self.collect(
+                    child,
+                    context,
+                    parent,
+                    child_depth,
+                    level + 1,
+                    if share { group } else { None },
+                )?;
+            }
             if self.tokens.len() == index {
                 continue;
             }
@@ -746,6 +769,9 @@ fn gap(a: &Token, b: &Token, between: &str, o: &Options) -> Gap {
     }
     if b.comment() {
         return if between.contains('\n') { line } else { Space };
+    }
+    if a.kind == "ignored" && y != "," {
+        return line;
     }
     if a.comment() && between.contains('\n') {
         return line;

@@ -1,3 +1,4 @@
+use crate::inline_ignore::{Directive, InlineIgnore, directive};
 use crate::{Options, csharp, web};
 use std::ops::Range;
 use tree_sitter::{Node, Parser};
@@ -467,7 +468,22 @@ impl<'a> Formatter<'a> {
     ) -> Result<String, String> {
         let mut out = String::new();
         let mut pos = range.start;
-        for (i, &n) in nodes.iter().enumerate() {
+        let marker = |i: usize| {
+            let n = nodes[i];
+            if n.kind() != "razor_comment" {
+                return None;
+            }
+            let text = self.raw(n).strip_prefix("@*")?.strip_suffix("*@")?.trim();
+            match text {
+                "@formatter:off" => Some(Directive::Start),
+                "@formatter:on" => Some(Directive::End),
+                _ => directive(text),
+            }
+        };
+        let mut ignore = InlineIgnore::default();
+        let mut siblings = 0..nodes.len();
+        while let Some(i) = siblings.next() {
+            let n = nodes[i];
             let gap = &self.src[pos..n.start_byte()];
             if layout && gap.trim_ascii().is_empty() {
                 if i > 0
@@ -483,8 +499,19 @@ impl<'a> Formatter<'a> {
             } else {
                 out.push_str(gap);
             }
-            out.push_str(&self.node(n, depth)?);
-            pos = n.end_byte();
+            if let Some(j) = ignore.end(i, &mut siblings, marker, || {
+                !matches!(n.kind(), "razor_comment" | "html_comment" | "comment")
+            })? {
+                // Razor checks matching tags and nesting during rendering.
+                for &child in &nodes[i..=j] {
+                    self.node(child, depth)?;
+                }
+                pos = nodes[j].end_byte();
+                out.push_str(&self.src[n.start_byte()..pos]);
+            } else {
+                out.push_str(&self.node(n, depth)?);
+                pos = n.end_byte();
+            }
         }
         let tail = &self.src[pos..range.end];
         if !layout || !tail.trim_ascii().is_empty() {

@@ -126,6 +126,37 @@ fn editorconfig_stdin_and_no_overwrite() {
 }
 
 #[test]
+fn explicit_paths_respect_razorforgeignore() {
+    let dir = tempdir().unwrap();
+    let root = dir.path();
+    fs::create_dir(root.join("Snapshots")).unwrap();
+    fs::write(root.join(".razorforgeignore"), "Snapshots/\n/skip.cs\n").unwrap();
+    let source = b"class C{int x;}";
+    for path in ["Snapshots/Test.cs", "skip.cs", "keep.cs"] {
+        fs::write(root.join(path), source).unwrap();
+    }
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_razorforge"))
+            .current_dir(root)
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let listed = run(&["list-files", "Snapshots", "skip.cs", "keep.cs"]);
+    assert!(listed.status.success());
+    assert_eq!(listed.stdout, b"keep.cs\n");
+    assert_eq!(run(&["skip.cs"]).stdout, source);
+    fs::write(root.join("skip.cs"), [0xff]).unwrap();
+    for mode in ["list-files", "check", "diff", "format"] {
+        let out = run(&[mode, "Snapshots", "skip.cs"]);
+        assert!(out.status.success(), "{mode}: {out:?}");
+        assert!(out.stdout.is_empty());
+    }
+    assert_eq!(fs::read(root.join("Snapshots/Test.cs")).unwrap(), source);
+    assert_eq!(fs::read(root.join("skip.cs")).unwrap(), [0xff]);
+}
+
+#[test]
 fn cli_ci_contract() {
     let dir = tempdir().unwrap();
     let root = dir.path();
@@ -617,4 +648,125 @@ fn preserve_non_source_files_without_bypassing_syntax_errors() {
     assert!(format("Bad.Encoded.html".as_ref(), "<open>", None).is_err());
     assert!(format("Page.cshtml".as_ref(), "@{\n<span>\n}\n</span>", None).is_err());
     assert!(format("Root.cs".as_ref(), "class C;\n}", None).is_err());
+}
+
+#[test]
+fn inline_ignore_preserves_csharp_nodes_and_ranges() {
+    let source = r#"// csharpier-ignore - copied verbatim
+class Raw   { int    x; }
+class Demo{
+// razorforge-ignore
+[Attr] void  Keep( int a ){F( a );}
+void Run(){
+// csharpier-ignore
+if(x==1){Q(  2 );}else{R();}
+var o=new Demo{
+// csharpier-ignore-start -- aligned columns
+    A    = 1,
+    Long = 2,
+// csharpier-ignore-end
+B=3};
+// razorforge-ignore-start
+// razorforge-ignore-start
+Nested(  );
+// razorforge-ignore-end
+X(   1 );  Y(  2 );
+// razorforge-ignore-end - resume
+Z(  3 );
+}}"#;
+    let out = stable("Demo.cs", source);
+    for preserved in [
+        "class Raw   { int    x; }",
+        "[Attr] void  Keep( int a ){F( a );}",
+        "if(x==1){Q(  2 );}else{R();}",
+        "    A    = 1,\n    Long = 2,",
+        "X(   1 );  Y(  2 );",
+    ] {
+        assert!(out.contains(preserved), "{out}");
+    }
+    for formatted in ["class Demo\n{", "void Run()", "B = 3", "Z(3);"] {
+        assert!(out.contains(formatted), "{out}");
+    }
+    let out = stable(
+        "Demo.razor",
+        "@code {\n// razorforge-ignore\nint  a=1; int b=2;}",
+    );
+    assert!(out.contains("int  a=1;\n    int b = 2;"), "{out}");
+}
+
+#[test]
+fn inline_ignore_preserves_xml_elements_and_ranges() {
+    let source = r#"<Project><!-- csharpier-ignore - hand formatted -->
+<Target   Name="X"><Task    /></Target><ItemGroup>
+<!-- razorforge-ignore-start -->
+<A   />  <B   />
+<!-- razorforge-ignore-end --><C   /></ItemGroup></Project>"#;
+    let out = stable("App.csproj", source);
+    assert!(out.contains(r#"<Target   Name="X"><Task    /></Target>"#));
+    assert!(out.contains("<A   />  <B   />"));
+    assert!(out.contains("\n    <C />\n"));
+}
+
+#[test]
+fn inline_ignore_preserves_razor_markup() {
+    let component = r#"<Widget   Value = "@(a+b)"><span   id = "k">@(x+y)</span></Widget>"#;
+    let source = format!(
+        "@if(ok){{@* razorforge-ignore - preserve layout *@\n{component}<Next   Value = \"@(a+b)\"/>}}"
+    );
+    let out = stable("Page.razor", &source);
+    assert!(out.contains(component), "{out}");
+    assert!(
+        out.contains("@if (ok)") && out.contains(r#"<Next Value="@(a + b)" />"#),
+        "{out}"
+    );
+
+    for (start, end) in [
+        ("razorforge-ignore-start", "razorforge-ignore-end"),
+        ("@formatter:off", "@formatter:on"),
+    ] {
+        let range = format!("@* {start} *@\n  <i   id = \"a\">@(x+y)</i>  <b>two</b>\n@* {end} *@");
+        let out = stable(
+            "Page.cshtml",
+            &format!("<div>{range}<p   id = \"b\">@(x+y)</p></div>"),
+        );
+        assert!(out.contains(&range), "{out}");
+        assert!(out.contains(r#"<p id="b">@(x + y)</p>"#), "{out}");
+    }
+}
+
+#[test]
+fn inline_ignore_only_matches_directives_and_keeps_validation() {
+    let out = stable(
+        "Demo.cs",
+        r#"var s="// csharpier-ignore";
+var a=1;
+// razorforge-ignore this is prose
+var b=2;
+/* // razorforge-ignore */
+var c=3;"#,
+    );
+    assert!(out.contains("a = 1;") && out.contains("b = 2;") && out.contains("c = 3;"));
+    let markup = stable(
+        "Page.razor",
+        "<!-- @* razorforge-ignore *@ -->@* razorforge-ignore in prose *@<Widget    />",
+    );
+    assert!(markup.ends_with("<Widget />\n"), "{markup}");
+    let dir = tempdir().unwrap();
+    for (name, source) in [
+        ("Demo.cs", "// razorforge-ignore-start\nint x=1;"),
+        ("Demo.cs", "// csharpier-ignore\nclass Broken{"),
+        ("App.xml", "<R><!-- csharpier-ignore-end --></R>"),
+        ("App.xml", "<R><!-- razorforge-ignore --><Bad></R>"),
+        ("Page.razor", "@* razorforge-ignore *@<div><b></i></div>"),
+        (
+            "Page.cshtml",
+            "<div>@* razorforge-ignore-start *@</div>@* razorforge-ignore-end *@",
+        ),
+        ("Page.razor", "@* razorforge-ignore-end *@"),
+    ] {
+        assert!(
+            format(&dir.path().join(name), source, None).is_err(),
+            "{source}"
+        );
+    }
 }

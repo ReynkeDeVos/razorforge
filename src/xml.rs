@@ -1,4 +1,5 @@
 use crate::Options;
+use crate::inline_ignore::{InlineIgnore, directive};
 use roxmltree::{Document, Node};
 use std::fmt::Write;
 
@@ -12,12 +13,37 @@ pub fn format(src: &str, opts: &Options) -> Result<String, String> {
     {
         writeln!(out, "{decl}?>").unwrap();
     }
-    for node in doc.root().children() {
-        render(src, node, opts, 0, &mut out)?;
-        out.push('\n');
-    }
+    children(src, doc.root(), opts, 0, &mut out)?;
     Document::parse(&out).map_err(|e| format!("invalid XML output: {e}"))?;
     Ok(out)
+}
+
+fn children(
+    src: &str,
+    parent: Node,
+    opts: &Options,
+    depth: usize,
+    out: &mut String,
+) -> Result<(), String> {
+    let marker = |node: Node| {
+        if node.is_comment() {
+            directive(node.text()?)
+        } else {
+            None
+        }
+    };
+    let mut ignore = InlineIgnore::default();
+    let mut nodes = parent.children().filter(|n| !n.is_text());
+    while let Some(node) = nodes.next() {
+        if let Some(last) = ignore.end(node, &mut nodes, marker, || node.is_element())? {
+            out.push_str(&opts.indent.repeat(depth));
+            out.push_str(&src[node.range().start..last.range().end]);
+        } else {
+            render(src, node, opts, depth, out)?;
+        }
+        out.push('\n');
+    }
+    Ok(())
 }
 
 fn render(
@@ -95,11 +121,8 @@ fn render(
         out.push_str(body);
         return Ok(());
     }
-    for c in node.children().filter(|c| !c.is_text()) {
-        out.push('\n');
-        render(src, c, opts, depth + 1, out)?;
-    }
     out.push('\n');
+    children(src, node, opts, depth + 1, out)?;
     out.push_str(&indent);
     out.push_str(&body[body.rfind("</").ok_or("missing end tag")?..]);
     Ok(())

@@ -19,7 +19,58 @@ razorforge --width 80 --stdin-filepath Pages/Counter.razor < Pages/Counter.razor
 
 Use `--help` or `--version` to inspect the installed CLI. `format` (aliases `fmt` and `write`) requires explicit paths. `check`, `diff` and `list-files` default to the current directory. Use `--jobs 4` to limit workers, `--verbose` for timing or `check --quiet` for errors only. The original modes `--check`, `--diff` and `--write` also work.
 
-Check and diff exit with **0** for clean, **1** for changes and **2** for errors. Standard input never writes to the named file. Directory scans respect Git ignore rules and `.razorforgeignore`. They include YAML workflows in `.github/workflows/` and `.gitlab-ci.yml`. They skip other hidden entries, symlinks, common generated suffixes, minified JS/CSS, `bin`, `obj`, `target`, `dist`, `node_modules` and `wwwroot/lib`. Editor buffers (`--stdin-filepath`) and explicit file paths also respect `.razorforgeignore`. An ignored buffer returns its input unchanged. Explicit files bypass other scan exclusions, including `.gitignore`. Use `--verbose` to see skipped saves. Independent files run in parallel. Each changed file is replaced separately, so a failed batch can still update other files. Preview the first run in a clean checkout.
+Check and diff exit with **0** for clean, **1** for changes and **2** for errors. Standard input never writes to the named file. Independent files run in parallel. Each changed file is replaced separately, so a failed batch can still update other files. Preview the first run in a clean checkout.
+
+## Ignoring files
+
+Put one Git-style pattern per line in `.razorforgeignore`. For example, to skip snapshots and generated C# clients while keeping one client in the formatter’s scope, use
+
+```gitignore
+Snapshots/
+Clients/*.cs
+!Clients/Manual.cs
+```
+
+`format`, `check`, `diff` and `list-files` skip matching files and directories even when named directly. Formatting a single ignored file to stdout or passing an ignored editor buffer through `--stdin-filepath` returns the original text. Use `--verbose` to see skipped inputs.
+
+Directory scans respect Git ignore rules and `.razorforgeignore`. They include YAML workflows in `.github/workflows/` and `.gitlab-ci.yml`. They skip other hidden entries, symlinks, common generated suffixes, minified JS/CSS, `bin`, `obj`, `target`, `dist`, `node_modules` and `wwwroot/lib`. Explicit files bypass other scan exclusions, including `.gitignore`.
+
+## Inline ignores
+
+Put `// razorforge-ignore` above a C# statement or member to keep its internal layout. This also works in C# blocks in Razor. Use `-start` and `-end` for several statements, members or object initializer entries. An optional reason follows a space and a hyphen.
+
+```csharp
+// razorforge-ignore - keep the coordinates together
+var origin = new Point( 0, 0 );
+
+// razorforge-ignore-start
+var left  = new Point(-1, 0);
+var right = new Point( 1, 0);
+// razorforge-ignore-end
+```
+
+In `.razor` and `.cshtml` markup, use a Razor comment before the next element, component or Razor block. It preserves the contents too, including nested markup and expressions. [Razor comments](https://learn.microsoft.com/en-us/aspnet/core/mvc/views/razor#comments) stay out of rendered HTML.
+
+```razor
+@* razorforge-ignore - keep this row together *@
+<tr><td>@item.Name</td><td>@item.Price</td></tr>
+
+@* razorforge-ignore-start *@
+<Cell Value="Min"     />
+<Cell Value="Maximum" />
+@* razorforge-ignore-end *@
+```
+
+Keep both range markers under the same parent. RazorForge also recognizes `@* @formatter:off *@` and `@* @formatter:on *@` as a pair in Razor markup.
+
+In XML and MSBuild files, use XML comments around a range or above the element to preserve, including its children.
+
+```xml
+<!-- razorforge-ignore -->
+<ItemGroup><Compile Include="Example.cs" /></ItemGroup>
+```
+
+All three markers also accept the [CSharpier spelling](https://csharpier.com/docs/Ignore), such as `// csharpier-ignore` and `<!-- csharpier-ignore-start -->`. Keep both ends of a range in the same block, initializer or XML parent. Unmatched range markers cause a formatting error. Ignored code must still parse. File-wide line ending settings still apply.
 
 ## Formatting
 
