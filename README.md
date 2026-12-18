@@ -1,14 +1,54 @@
 # RazorForge
 
-**Why should a long C# call stop wrapping when you move it from `Orders.razor.cs` into `@code`?**
+**One formatter for C#, Razor and Blazor.** Save a `.razor` file and RazorForge wraps the component attributes and the C# inside `@code`. Move the method into a `.cs` file and it wraps the same way.
 
-RazorForge gives both files the same [CSharpier](https://csharpier.com/)-inspired layout. It also wraps component attributes, formats Razor expressions and handles plain CSS and JavaScript inside the page. The same Rust binary runs in your editor and in CI, with [Oxfmt](https://oxc.rs/docs/guide/usage/formatter.html)-inspired defaults for web assets.
+[Editor setup](#set-up-your-editor) · [CLI and CI](#cli-and-ci) · [Benchmarks](#how-fast-is-it) · [Releases](https://github.com/ReynkeDeVos/razorforge/releases)
+
+**Watch a Neovim save in 30 seconds.** Unmute the player for the mechanical keys, mouse clicks and original score.
 
 https://github.com/user-attachments/assets/e9c41684-0fb8-4c5e-ad90-4b77290a728a
 
-Sound on for the mechanical keys · [Download the 30-second demo](docs/razorforge.mp4) · [Music and sound credits](docs/audio-credits.md) · The demo uses 36 columns to show wrapping. The default is 100.
+[Download the MP4](https://raw.githubusercontent.com/ReynkeDeVos/razorforge/8336e8c/docs/razorforge.mp4) · [Audio credits](docs/audio-credits.md)
 
-**Linux x64** · [Download VS Code extension](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.4/razorforge-0.1.4-linux-x64.vsix) · [Download JetBrains plugin](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.4/razorforge-jetbrains-0.1.4-linux-x64.zip) · [Download CLI](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.4/razorforge-0.1.4-linux-x64.tar.gz) · [All releases](https://github.com/ReynkeDeVos/razorforge/releases)
+## Why RazorForge?
+
+A Blazor component can mix markup, C# expressions and a whole class body. RazorForge formats them together. It takes an unsaved buffer over stdin, returns the result on stdout and runs in CI without loading a solution. Keep Roslyn for completion, diagnostics and refactoring.
+
+The Rust binary includes [CSharpier](https://csharpier.com/)-inspired C# formatting and [Oxfmt](https://oxc.rs/docs/guide/usage/formatter.html)-inspired web defaults. Start with 100 columns, four spaces for C# and Razor, and two for web files.
+
+<details>
+<summary><strong>Try the example from the video</strong></summary>
+
+The demo uses 36 columns so the line breaks fit on screen. With the CLI installed, paste this into a shell.
+
+```sh
+razorforge --width 36 --stdin-filepath Orders.razor <<'RAZOR'
+<BuyButton Item="item" OnClick="Buy" Busy="busy" />
+@code { void Buy(){ Cart.Add(item,quantity,discount); } }
+RAZOR
+```
+
+RazorForge prints the result without writing a file.
+
+```razor
+<BuyButton
+    Item="item"
+    OnClick="Buy"
+    Busy="busy" />
+@code
+{
+    void Buy()
+    {
+        Cart.Add(
+            item,
+            quantity,
+            discount
+        );
+    }
+}
+```
+
+</details>
 
 <details>
 <summary><strong>Compare RazorForge with 16 alternatives</strong></summary>
@@ -62,19 +102,9 @@ That includes `Directory.Build.props`, `Directory.Packages.props`, `NuGet.Config
 
 </details>
 
-## How fast is it?
-
-[![MudBlazor median C# CLI times for 682 files. RazorForge 305 ms, CSharpier 3.46 s, dotnet format 4.77 s in project mode and ReSharper CleanupCode 80.65 s.](docs/benchmarks.png)](benchmarks/README.md)
-
-Fresh processes on the same sources. Roslyn found no whitespace changes. ReSharper loaded a solution. These numbers include startup and say little about an already running Rider session.
-
-**Coverage** · All 3,601 MudBlazor files passed. Across MudBlazor, Orchard Core and ASP.NET Core, 23 of 29,215 files still fail, down from 364. [See the remaining cases, raw samples and benchmark method](benchmarks/README.md).
-
 ## Set up your editor
 
-Start with the defaults or [choose a project preset](REFERENCE.md#presets-and-sorting) such as `razorforge init --preset aws-lambda`. Import and export order stays intact unless you enable [named JS/TS binding sorting](REFERENCE.md#presets-and-sorting).
-
-**Linux x64 preview** · glibc 2.34+. Each option below includes or downloads the formatter. Install the CLI separately only for terminal use, CI or [manual setup](editors/README.md). The [installer](install.sh) leaves existing editor configs intact and writes a snippet to merge when needed.
+**Linux x64 preview** · glibc 2.34+. VS Code and JetBrains bundle the binary. The other installers download it for you. You only need a separate CLI for the terminal, CI or [manual setup](editors/README.md).
 
 <details>
 <summary><strong>Copy a setup prompt for an AI assistant</strong></summary>
@@ -163,6 +193,12 @@ Restart Helix and save a file or run `:format`. The built-in external formatter 
 
 ## CLI and CI
 
+```sh
+razorforge diff .     # Preview changes
+razorforge format .   # Apply them
+razorforge check .    # CI exits 0 if clean, 1 for changes, 2 on error
+```
+
 <details>
 <summary><strong>Install with mise · Linux x64</strong></summary>
 
@@ -215,10 +251,16 @@ cargo install --locked --git https://github.com/ReynkeDeVos/razorforge --tag v0.
 
 </details>
 
-```sh
-razorforge diff .     # Preview changes
-razorforge format .   # Apply them
-razorforge check .    # CI exits 0 if clean, 1 for changes, 2 on error
-```
+## Project settings
+
+No config file is required. To start from a [preset](REFERENCE.md#presets-and-sorting), run `razorforge init --help`. Editors and CI share the same `.editorconfig`. [Sorting named JS and TS imports and exports](REFERENCE.md#presets-and-sorting) is opt-in.
+
+## How fast is it?
+
+[![MudBlazor median C# CLI times for 682 files. RazorForge 305 ms, CSharpier 3.46 s, dotnet format 4.77 s in project mode and ReSharper CleanupCode 80.65 s.](docs/benchmarks.png)](benchmarks/README.md)
+
+Fresh processes on the same sources. Roslyn found no whitespace changes. ReSharper loaded a solution. These numbers include startup and say little about an already running Rider session.
+
+**Coverage** · All 3,601 MudBlazor files passed. Across MudBlazor, Orchard Core and ASP.NET Core, 23 of 29,215 files still fail, down from 364. [See the remaining cases, raw samples and benchmark method](benchmarks/README.md).
 
 [All commands](REFERENCE.md#cli) · [Formatting defaults](REFERENCE.md#formatting) · [Known limits](REFERENCE.md#limits) · [Development](REFERENCE.md#development)
