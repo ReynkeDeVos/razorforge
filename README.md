@@ -4,9 +4,9 @@
 
 [Editor setup](#set-up-your-editor) · [CLI and CI](#cli-and-ci) · [Benchmarks](#how-fast-is-it) · [Releases](https://github.com/ReynkeDeVos/razorforge/releases)
 
-**Watch what changes on save.** Follow a Blazor click handler, inline CSS and a C# method as they reformat in place. Unmute for the mechanical keys and original soundtrack.
+**Watch what changes on save.** Follow a Blazor click handler, inline CSS and a C# method as they reformat in place. Unmute for the keystrokes and original soundtrack.
 
-https://github.com/user-attachments/assets/5d979db9-c541-418a-91e9-652c74a9fe78
+https://github.com/user-attachments/assets/2b3511ad-4a95-4c0f-bdee-f2575a6ce0d4
 
 [Demo and audio credits](docs/audio-credits.md)
 
