@@ -8,5 +8,5 @@ The original 144 BPM track uses synthesized breakbeats, bass, chords and arpeggi
 
 Both sound effects are available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
-- [Thocky Keyboard](https://mechvibes.com/sound-packs/thocky-keyboard) by Nqdv on Mechvibes. We used individual SteelSeries Apex 3 TKL key recordings, trimmed the releases and softened the high frequencies.
+- [Aula F75 Max with Leobog Reaper switches](https://mechvibes.com/sound-packs/aula-f75-max-leobog-reaper-switch-2) by SL4RZX (Samuel Quiceno) on Mechvibes. We trimmed, pitched and filtered the samples to match the typing.
 - [mouse-click-single-00.flac](https://freesound.org/people/pbimal/sounds/534103/) by pbimal, trimmed for the tab and pane switches.
