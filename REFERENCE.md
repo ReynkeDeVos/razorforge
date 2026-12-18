@@ -7,11 +7,17 @@ Build with stable Rust, Cargo and a C compiler for the Tree-sitter grammars.
 ```sh
 cargo install --locked --path .
 razorforge Pages/Counter.razor             # print the result
-razorforge --diff .                        # preview changes
-razorforge --write .                       # format in place
-razorforge --check .                       # verify in CI
+razorforge diff .                          # preview changes
+razorforge format .                        # format in place
+razorforge check .                         # verify in CI
+razorforge list-files .                    # inspect the scan
+razorforge print-config Pages/Counter.razor # resolved options as JSON
+razorforge init                            # create a new .editorconfig
+razorforge completions bash                # also zsh, fish, powershell and elvish
 razorforge --width 80 --stdin-filepath Pages/Counter.razor < Pages/Counter.razor
 ```
+
+Use `--help` or `--version` to inspect the installed CLI. `format` (aliases `fmt` and `write`) requires explicit paths. `check`, `diff` and `list-files` default to the current directory. Use `--jobs 4` to limit workers, `--verbose` for timing or `check --quiet` for errors only. The original modes `--check`, `--diff` and `--write` also work.
 
 Check and diff exit with **0** for clean, **1** for changes and **2** for errors. Standard input never writes to the named file. Directory scans respect Git ignore rules and `.razorforgeignore`. They skip hidden entries, symlinks, common generated suffixes, minified JS/CSS, `bin`, `obj`, `target`, `dist`, `node_modules` and `wwwroot/lib`. An explicit path bypasses scan exclusions. Independent files run in parallel. Each changed file is replaced separately, so a failed batch can still update other files. Preview the first run in a clean checkout.
 

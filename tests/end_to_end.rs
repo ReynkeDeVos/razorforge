@@ -192,3 +192,37 @@ csharp_new_line_before_finally = false
         assert!(output.contains(token), "{output}");
     }
 }
+
+#[test]
+fn cli_commands() {
+    let dir = tempdir().unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_razorforge"))
+            .current_dir(dir.path())
+            .args(args)
+            .output()
+            .unwrap()
+    };
+    let config = dir.path().join(".editorconfig");
+    assert!(run(&["init"]).status.success());
+    fs::write(&config, "root=true\n[*.cs]\nmax_line_length=62\n").unwrap();
+    assert_eq!(run(&["init"]).status.code(), Some(2));
+    let options = run(&["print-config", "Test.cs"]);
+    assert_eq!(
+        serde_json::from_slice::<serde_json::Value>(&options.stdout).unwrap()["options"]["width"],
+        62
+    );
+    let path = dir.path().join("Test.cs");
+    fs::write(&path, "class C{int x;}").unwrap();
+    assert!(run(&["list-files"]).stdout.ends_with(b"Test.cs\n"));
+    let quiet = run(&["check", "--quiet"]);
+    assert!(quiet.stdout.is_empty());
+    assert_eq!(quiet.status.code(), Some(1));
+    assert_eq!(run(&["fmt", "--check", "."]).status.code(), Some(1));
+    assert_eq!(run(&["diff"]).status.code(), Some(1));
+    assert_eq!(fs::read_to_string(&path).unwrap(), "class C{int x;}");
+    assert!(run(&["format", "."]).status.success());
+    assert!(run(&["check"]).status.success());
+    assert!(!run(&["completions", "bash"]).stdout.is_empty());
+    assert_eq!(run(&["version"]).stdout, run(&["--version"]).stdout);
+}

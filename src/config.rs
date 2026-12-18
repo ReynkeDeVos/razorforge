@@ -2,6 +2,7 @@ use crate::{Language, Options};
 use anyhow::{Result, anyhow, bail};
 use std::path::Path;
 
+#[derive(serde::Serialize)]
 pub struct Settings {
     pub options: Options,
     pub eol: &'static str,

@@ -4,6 +4,6 @@ file=${1##*/}
 case "$file" in
   *.cs|*.csx|*.razor|*.cshtml|*.xml|*.csproj|*.props|*.targets|*.fsproj|*.vbproj|*.slnx|*.proj|*.nuspec|*.runsettings|*.pubxml|*.resx|*.config|*.xaml|*.axaml|\
   *.html|*.htm|*.js|*.mjs|*.cjs|*.jsx|*.ts|*.mts|*.cts|*.tsx|*.json|*.jsonc|*.css|*.scss)
-    exec razorforge --stdin-filepath "$PWD/$file" ;;
+    exec "$(dirname "$0")/razorforge" --stdin-filepath "$PWD/$file" ;;
   *) exec cat ;;
 esac

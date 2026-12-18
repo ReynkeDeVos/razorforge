@@ -7,7 +7,7 @@ mod xml;
 use anyhow::{Result, bail};
 use std::path::Path;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize)]
 pub struct Options {
     pub width: usize,
     pub indent: String,
@@ -81,6 +81,20 @@ fn extension(path: &Path) -> String {
 }
 pub fn supported(path: &Path) -> bool {
     language(&extension(path)).is_some()
+}
+
+pub fn print_config(path: &Path, width: Option<usize>) -> Result<String> {
+    let Some(lang) = language(&extension(path)) else {
+        bail!("unsupported filename: {}", path.display())
+    };
+    let text = match std::fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(e) => return Err(e.into()),
+    };
+    Ok(serde_json::to_string_pretty(&config::Settings::load(
+        path, lang, &text, width,
+    )?)?)
 }
 
 pub fn format(path: &Path, source: &str, width: Option<usize>) -> Result<String> {

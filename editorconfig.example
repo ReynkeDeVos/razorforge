@@ -1,0 +1,9 @@
+[*.{cs,csx,razor,cshtml}]
+max_line_length = 100
+indent_style = space
+indent_size = 4
+csharp_new_line_before_open_brace = all
+insert_final_newline = true
+
+[*.{razor,cshtml}]
+razorforge_wrap_attributes = true

@@ -1,5 +1,5 @@
 use anyhow::{Context, Result, bail, ensure};
-use clap::Parser;
+use clap::{CommandFactory, Parser, Subcommand};
 use ignore::WalkBuilder;
 use rayon::prelude::*;
 use similar::TextDiff;
@@ -13,30 +13,85 @@ use std::{
 #[derive(Parser)]
 #[command(
     version,
+    arg_required_else_help = true,
+    subcommand_negates_reqs = true,
     about = "Format .NET, Razor and web files. A single input prints to stdout by default."
 )]
 struct Cli {
+    #[command(subcommand)]
+    command: Option<Command>,
     /// Files or directories. Directories require --write, --check or --diff.
     #[arg(
         required_unless_present = "stdin_filepath",
         conflicts_with = "stdin_filepath"
     )]
     paths: Vec<PathBuf>,
-    /// Read stdin, resolving file type and .editorconfig relative to this filename.
-    #[arg(long, value_name = "PATH", conflicts_with = "write")]
+    /// Read stdin using PATH to select language and EditorConfig.
+    #[arg(
+        long,
+        value_name = "PATH",
+        visible_alias = "stdin-filename",
+        conflicts_with = "write"
+    )]
     stdin_filepath: Option<PathBuf>,
     /// Replace changed files atomically.
-    #[arg(long, group = "mode")]
+    #[arg(short, long, group = "mode")]
     write: bool,
     /// List unformatted paths. Exit 1 for changes, 2 for errors.
-    #[arg(long, group = "mode")]
+    #[arg(short, long, group = "mode")]
     check: bool,
     /// Print a unified diff, using the same exit status as --check.
-    #[arg(long, group = "mode")]
+    #[arg(short, long, group = "mode")]
     diff: bool,
     /// Override the preferred line width (default 100).
-    #[arg(long)]
+    #[arg(long, global = true, visible_alias = "print-width")]
     width: Option<usize>,
+    /// Limit parallel workers.
+    #[arg(short = 'j', long, global = true)]
+    jobs: Option<std::num::NonZeroUsize>,
+    /// Only report errors in check mode.
+    #[arg(short, long, global = true, conflicts_with = "verbose")]
+    quiet: bool,
+    /// Report file count and elapsed time on stderr.
+    #[arg(short, long, global = true)]
+    verbose: bool,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Format files in place. Use --check or --diff to preview.
+    #[command(visible_aliases=["fmt","write"])]
+    Format {
+        #[arg(required = true)]
+        paths: Vec<PathBuf>,
+        #[arg(long, conflicts_with = "diff")]
+        check: bool,
+        #[arg(long)]
+        diff: bool,
+    },
+    /// List unformatted files without changing them.
+    Check {
+        #[arg(default_value = ".")]
+        paths: Vec<PathBuf>,
+    },
+    /// Show a unified diff without changing files.
+    Diff {
+        #[arg(default_value = ".")]
+        paths: Vec<PathBuf>,
+    },
+    /// List supported inputs after applying ignore rules.
+    ListFiles {
+        #[arg(default_value = ".")]
+        paths: Vec<PathBuf>,
+    },
+    /// Print effective formatting options as JSON.
+    PrintConfig { path: PathBuf },
+    /// Create a starter .editorconfig without overwriting one.
+    Init,
+    /// Print shell completions.
+    Completions { shell: clap_complete::Shell },
+    /// Print the installed version.
+    Version,
 }
 
 fn files(paths: &[PathBuf]) -> Result<Vec<PathBuf>> {
@@ -140,6 +195,8 @@ fn process(path: &Path, args: &Cli) -> Result<Option<String>> {
     if args.write {
         replace(path, &input, &output)?;
         Ok(None)
+    } else if args.quiet && args.check {
+        Ok(Some(String::new()))
     } else if args.diff {
         let name = path.display().to_string();
         Ok(Some(
@@ -153,7 +210,74 @@ fn process(path: &Path, args: &Cli) -> Result<Option<String>> {
     }
 }
 
-fn run(args: Cli) -> Result<u8> {
+fn run(mut args: Cli) -> Result<u8> {
+    let start = std::time::Instant::now();
+    if let Some(cmd) = args.command.take() {
+        ensure!(
+            args.paths.is_empty()
+                && args.stdin_filepath.is_none()
+                && !args.write
+                && !args.check
+                && !args.diff,
+            "choose one command or mode"
+        );
+        match cmd {
+            Command::Format { paths, check, diff } => {
+                args.paths = paths;
+                args.write = !check && !diff;
+                args.check = check;
+                args.diff = diff;
+            }
+            Command::Check { paths } => {
+                args.check = true;
+                args.paths = paths;
+            }
+            Command::Diff { paths } => {
+                args.diff = true;
+                args.paths = paths;
+            }
+            Command::ListFiles { paths } => {
+                let mut out = io::stdout().lock();
+                for file in files(&paths)? {
+                    writeln!(out, "{}", file.display())?;
+                }
+                return Ok(0);
+            }
+            Command::PrintConfig { path } => {
+                println!("{}", razorforge::print_config(&path, args.width)?);
+                return Ok(0);
+            }
+            Command::Init => {
+                let mut file =
+                    fs::File::create_new(".editorconfig").context("cannot create .editorconfig")?;
+                file.write_all(include_bytes!("../editorconfig.example"))?;
+                return Ok(0);
+            }
+            Command::Completions { shell } => {
+                clap_complete::generate(
+                    shell,
+                    &mut Cli::command(),
+                    "razorforge",
+                    &mut io::stdout(),
+                );
+                return Ok(0);
+            }
+            Command::Version => {
+                println!("razorforge {}", env!("CARGO_PKG_VERSION"));
+                return Ok(0);
+            }
+        }
+    }
+    ensure!(
+        !args.quiet || args.check,
+        "--quiet requires check or --check"
+    );
+    if let Some(jobs) = args.jobs {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(jobs.get())
+            .build_global()?;
+    }
+
     let paths = match &args.stdin_filepath {
         Some(p) => vec![p.clone()],
         None => files(&args.paths)?,
@@ -188,6 +312,9 @@ fn run(args: Cli) -> Result<u8> {
             }
             Ok(None) => (),
         }
+    }
+    if args.verbose {
+        eprintln!("{} files in {:.2?}", paths.len(), start.elapsed());
     }
     Ok(status)
 }
