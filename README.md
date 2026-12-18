@@ -2,7 +2,7 @@
 
 **Why should a long C# call stop wrapping when you move it from `Orders.razor.cs` into `@code`?**
 
-RazorForge gives both files the same [CSharpier](https://csharpier.com/)-inspired layout. It also wraps component attributes, formats Razor expressions and handles plain CSS and JavaScript inside the page. One Rust binary runs in your editor and in CI.
+RazorForge gives both files the same [CSharpier](https://csharpier.com/)-inspired layout. It also wraps component attributes, formats Razor expressions and handles plain CSS and JavaScript inside the page. The same Rust binary runs in your editor and in CI, with [Oxfmt](https://oxc.rs/docs/guide/usage/formatter.html)-inspired defaults for web assets.
 
 **Linux x64** · [Download VS Code extension](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.1/razorforge-0.1.1-linux-x64.vsix) · [Download JetBrains plugin](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.1/razorforge-jetbrains-0.1.1-linux-x64.zip) · [Download CLI](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.1/razorforge-0.1.1-linux-x64.tar.gz) · [All releases](https://github.com/ReynkeDeVos/razorforge/releases)
 
@@ -54,6 +54,10 @@ That includes `Directory.Build.props`, `Directory.Packages.props`, `NuGet.Config
 [EditorConfig](REFERENCE.md#editorconfig) is read for settings. Classic `.sln`, YAML and INI files are outside the formatter’s scope.
 
 </details>
+
+[![RazorForge wraps the same C# call in a code-behind file and a Razor block, then formats CSS and JavaScript](docs/demo.gif)](https://raw.githubusercontent.com/ReynkeDeVos/razorforge/main/docs/razorforge.mp4)
+
+[Watch the 30-second demo with preservation and CI examples](https://raw.githubusercontent.com/ReynkeDeVos/razorforge/main/docs/razorforge.mp4) · Silent, 48-column example. Default width is 100.
 
 ## Set up your editor
 
