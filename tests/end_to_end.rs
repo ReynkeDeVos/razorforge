@@ -24,16 +24,6 @@ fn web_defaults() {
             r#"const hello = (x) => "Hello " + x;"#,
         ),
         ("test.ts", "let x:number=1", "let x: number = 1;"),
-        (
-            "test.jsx",
-            "const A=()=> <p>Hi</p>",
-            "const A = () => <p>Hi</p>;",
-        ),
-        (
-            "test.tsx",
-            "const A=(x:string)=> <p>{x}</p>",
-            "const A = (x: string) => <p>{x}</p>;",
-        ),
         ("test.json", r#"{"a":1}"#, r#"{ "a": 1 }"#),
         ("test.css", ".x{color:red}", ".x {\n  color: red;\n}"),
         (
@@ -225,4 +215,55 @@ fn cli_commands() {
     assert!(run(&["check"]).status.success());
     assert!(!run(&["completions", "bash"]).stdout.is_empty());
     assert_eq!(run(&["version"]).stdout, run(&["--version"]).stdout);
+}
+
+#[test]
+fn dotnet_web_project_scope() {
+    for name in [
+        "App.jsx",
+        "App.tsx",
+        "Main.xaml",
+        "Main.axaml",
+        "App.fsproj",
+        "App.vbproj",
+        "Legacy.sln",
+    ] {
+        assert!(!razorforge::supported(std::path::Path::new(name)), "{name}");
+    }
+    for name in [
+        "Example.slnf",
+        "manifest.webmanifest",
+        "dotnet-tools.json",
+        "global.json",
+        "launchSettings.json",
+        "appsettings.Development.json",
+    ] {
+        assert_eq!(stable(name, r#"{"key":1}"#), "{ \"key\": 1 }\n");
+    }
+    assert!(stable("appsettings.json", "{\n// example\n\"key\":1}").contains("// example"));
+    for name in [
+        "Directory.Build.props",
+        "Directory.Build.targets",
+        "Directory.Packages.props",
+        "NuGet.Config",
+        "Web.config",
+        "Test.runsettings",
+        "Project.slnx",
+        "docker-compose.dcproj",
+        "Analysis.ruleset",
+        "Deploy.pubxml",
+    ] {
+        assert_eq!(
+            stable(name, "<Project><X/></Project>"),
+            "<Project>\n  <X />\n</Project>\n"
+        );
+    }
+    assert_eq!(
+        stable("Grid.razor.js", "const id=x=>x"),
+        "const id = (x) => x;\n"
+    );
+    assert_eq!(
+        stable("Grid.razor.css", "a{color:red}"),
+        "a {\n  color: red;\n}\n"
+    );
 }

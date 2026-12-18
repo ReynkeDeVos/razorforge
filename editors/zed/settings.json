@@ -5,18 +5,20 @@
       "cshtml"
     ],
     "XML": [
-      "fsproj",
-      "vbproj",
       "resx",
       "config",
       "nuspec",
       "runsettings",
       "pubxml",
-      "xaml",
-      "axaml"
+      "ruleset",
+      "dcproj"
     ],
     "CSharp": [
       "csx"
+    ],
+    "JSON": [
+      "slnf",
+      "webmanifest"
     ]
   },
   "languages": {
@@ -129,18 +131,6 @@
       }
     },
     "TypeScript": {
-      "format_on_save": "on",
-      "formatter": {
-        "external": {
-          "command": "razorforge",
-          "arguments": [
-            "--stdin-filepath",
-            "{buffer_path}"
-          ]
-        }
-      }
-    },
-    "TSX": {
       "format_on_save": "on",
       "formatter": {
         "external": {

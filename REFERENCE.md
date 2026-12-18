@@ -29,8 +29,8 @@ The preferred width is 100 columns. Long calls and component attributes break ac
 | --- | --- |
 | C# and scripts | Four spaces, Allman braces, wrapping for calls, parameters, initializers, chains and expressions. Parsed C# is checked again after changes for syntax and token preservation. |
 | Razor and CSHTML | Four spaces, HTML nesting and attribute wrapping, C# blocks, expressions, control flow and plain JS/CSS blocks. Mixed content and whitespace-sensitive regions receive conservative handling. |
-| XML, MSBuild, XAML and resources | Two spaces. Preserves namespace declarations, values, mixed content, CDATA and `xml:space="preserve"`. |
-| HTML, CSS, SCSS, JS, TS, JSX, TSX, JSON and JSONC | Two spaces and LF. JavaScript and TypeScript prefer double quotes, semicolons, parentheses on arrow parameters and trailing commas in multiline lists. Common .NET appsettings files allow JSON comments. |
+| XML, MSBuild and resources | Two spaces. Preserves namespace declarations, values, mixed content, CDATA and `xml:space="preserve"`. |
+| HTML, CSS, SCSS, JS, TS, JSON and JSONC | Two spaces and LF. JavaScript and TypeScript prefer double quotes, semicolons, parentheses on arrow parameters and trailing commas in multiline lists. Common .NET appsettings files allow JSON comments. |
 
 The defaults follow [CSharpier](https://csharpier.com/docs/Configuration) and [Oxfmt](https://oxc.rs/docs/guide/usage/formatter/config-file-reference). Output can differ. The C# and Razor printers use Tree-sitter, XML uses roxmltree, and the web printers use dprint, Malva and markup_fmt. See the [extension list](src/lib.rs) and [editor setup](editors/README.md).
 

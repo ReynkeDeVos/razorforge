@@ -1,5 +1,7 @@
 # RazorForge in your editor
 
+The [quick installs](../README.md#set-up-your-editor) include a Linux x64 formatter. Use the instructions below for custom paths, existing configs or local builds.
+
 ## VS Code
 
 Install the VSIX for the workspace host via **Extensions → … → Install from VSIX…**. It includes the native executable. No CLI installation or path setting is needed. In a saved file, choose **Format Document With… → RazorForge**. The extension sends the current buffer, including unsaved edits, to the bundled executable. It leaves the document alone on failure, cancellation or concurrent edits.
@@ -15,9 +17,9 @@ node --test extension.test.js
 node package.js
 ```
 
-The last command runs VSCE locally and writes a file such as `razorforge-0.1.0-linux-x64.vsix`. For a custom Cargo target directory, pass the path to the host's release binary as the first argument to `package.js`. It never publishes the package.
+The last command runs VSCE locally and writes a file such as `razorforge-0.1.1-linux-x64.vsix`. For a custom Cargo target directory, pass the path to the host's release binary as the first argument to `package.js`. It never publishes the package.
 
-## Install the CLI for other editors
+## Manual CLI installation
 
 From the repository root on Linux or macOS, with `~/.local/bin` on your PATH, run the following. Omit the build if you already have the matching release binary.
 
@@ -40,6 +42,10 @@ Install the C#, HTML and XML language extensions. Merge [settings.json](zed/sett
 
 ## Neovim
 
+For Neovim 0.10+, copy [razorforge.lua](neovim/razorforge.lua) into `~/.config/nvim/plugin/` and restart. It formats on save and adds `:RazorForge`. Use only one setup per editor.
+
+### Conform alternative
+
 Install [conform.nvim](https://github.com/stevearc/conform.nvim) and load [conform.lua](neovim/conform.lua) after the plugin loads. For example, copy it to `~/.config/nvim/lua/razorforge.lua` and call `require("razorforge")`. If you already call `conform.setup`, merge the options into that call and avoid running two formatters on the same files.
 
 The [custom formatter](https://github.com/stevearc/conform.nvim/blob/master/doc/conform.txt) passes `$FILENAME` as one argument and formats on save. It checks extensions so it also works for files without a recognized [Neovim filetype](https://github.com/neovim/neovim/blob/master/runtime/lua/vim/filetype.lua). Use `:ConformInfo` to check availability.
@@ -52,11 +58,15 @@ The [custom formatter](https://github.com/stevearc/conform.nvim/blob/master/doc/
 2. Merge the desired entries from [languages.toml](helix/languages.toml) into `~/.config/helix/languages.toml` or the project's `.helix/languages.toml`. Merge existing entries by name.
 3. Restart Helix and run `hx --health razor` to check the helper.
 
-The [built-in language list](https://github.com/helix-editor/helix/blob/25.07.1/languages.toml) uses `c-sharp`, `jsx` and `tsx`. The sample adds Razor and .NET XML associations. The helper combines the basename of [`%{buffer_name}`](https://docs.helix-editor.com/command-line.html) with the [formatter's working directory](https://github.com/helix-editor/helix/blob/25.07.1/helix-view/src/document.rs#L826-L840) so nested paths work. A configured formatter takes precedence over LSP formatting for the whole language. Unsupported suffixes such as `.svg` pass through unchanged.
+The [built-in language list](https://github.com/helix-editor/helix/blob/25.07.1/languages.toml) uses `c-sharp` for C#. The sample adds Razor and .NET XML associations. The helper combines the basename of [`%{buffer_name}`](https://docs.helix-editor.com/command-line.html) with the [formatter's working directory](https://github.com/helix-editor/helix/blob/25.07.1/helix-view/src/document.rs#L826-L840) so nested paths work. A configured formatter takes precedence over LSP formatting for the whole language. Unsupported suffixes such as `.svg` pass through unchanged.
 
 ## IntelliJ IDEA and Rider
 
-For format on save, enable the File Watchers plugin. Open **Settings → Tools → File Watchers → [Import](https://www.jetbrains.com/help/rider/Settings_Tools_File_Watchers.html)** and select [razorforge.xml](jetbrains/razorforge.xml). It includes project watchers for C#, Razor and CSHTML. Enable the watchers you need. If the IDE groups both Razor extensions into the same file type, keep only one Razor watcher. Turn off overlapping cleanup or reformat-on-save actions. The watchers use the saved file on disk and ignore externally triggered changes.
+For JetBrains 2026.3 on Linux x64, install the [plugin ZIP](https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.1/razorforge-jetbrains-0.1.1-linux-x64.zip) from disk. It registers a whole-file formatting service and **Tools → Format with RazorForge**. The plugin includes the formatter. To build locally, use JDK 25, run `cargo build --release --locked` and then `editors/jetbrains/package.sh /path/to/rider`. The ZIP is written to `target/`.
+
+### File Watchers alternative
+
+With the standalone CLI on PATH, enable the File Watchers plugin. Open **Settings → Tools → File Watchers → [Import](https://www.jetbrains.com/help/rider/Settings_Tools_File_Watchers.html)** and select [razorforge.xml](jetbrains/razorforge.xml). It includes project watchers for C#, Razor and CSHTML. Enable the watchers you need. If the IDE groups both Razor extensions into the same file type, keep only one Razor watcher. Turn off overlapping cleanup or reformat-on-save actions. The watchers use the saved file on disk and ignore externally triggered changes.
 
 ### Manual formatting for any supported file
 

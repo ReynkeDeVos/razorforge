@@ -10,12 +10,12 @@ return {
     }
     opts.formatters_by_ft = opts.formatters_by_ft or {}
     local types = vim.split(
-      "cs razor cshtml xml xaml html css scss javascript javascriptreact typescript typescriptreact json jsonc",
+      "cs razor cshtml xml html css scss javascript typescript json jsonc",
       " "
     )
     table.insert(types, "") -- Some MSBuild suffixes have no Neovim filetype.
     local supported = vim.split(
-      "cs csx razor cshtml xml csproj props targets fsproj vbproj slnx proj resx nuspec runsettings pubxml config xaml axaml html htm js mjs cjs jsx ts mts cts tsx json jsonc css scss",
+      "cs csx razor cshtml xml csproj props targets slnx proj resx nuspec runsettings pubxml config ruleset dcproj html htm js mjs cjs ts mts cts slnf webmanifest json jsonc css scss",
       " "
     )
     for _, ft in ipairs(types) do

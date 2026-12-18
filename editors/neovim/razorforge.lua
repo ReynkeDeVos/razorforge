@@ -1,6 +1,6 @@
 -- Neovim 0.10+. Install in plugin/ for automatic formatting without a plugin manager.
 local command = "razorforge"
-local extensions = "cs csx razor cshtml xml csproj props targets fsproj vbproj slnx proj resx nuspec runsettings pubxml config xaml axaml html htm js mjs cjs jsx ts mts cts tsx json jsonc css scss"
+local extensions = "cs csx razor cshtml xml csproj props targets slnx proj resx nuspec runsettings pubxml config ruleset dcproj html htm js mjs cjs ts mts cts slnf webmanifest json jsonc css scss"
 
 local function format(buf)
   if vim.bo[buf].buftype ~= "" or not vim.bo[buf].modifiable then return end

@@ -1,5 +1,5 @@
 local supported = vim.split(
-  "cs csx razor cshtml xml csproj props targets fsproj vbproj slnx proj resx nuspec runsettings pubxml config xaml axaml html htm js mjs cjs jsx ts mts cts tsx json jsonc css scss",
+  "cs csx razor cshtml xml csproj props targets slnx proj resx nuspec runsettings pubxml config ruleset dcproj html htm js mjs cjs ts mts cts slnf webmanifest json jsonc css scss",
   " "
 )
 

@@ -11,7 +11,7 @@ formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
 name = "dotnet-xml"
 scope = "text.xml.dotnet"
 grammar = "xml"
-file-types = ["csproj", "props", "targets", "fsproj", "vbproj", "slnx", "proj", "runsettings", "resx", "config"]
+file-types = ["csproj", "props", "targets", "dcproj", "ruleset", "nuspec", "pubxml", "slnx", "proj", "runsettings", "resx", "config"]
 auto-format = true
 formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
 
@@ -41,12 +41,10 @@ auto-format = true
 formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
 
 [[language]]
-name = "jsx"
-auto-format = true
-formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
-
-[[language]]
-name = "tsx"
+name = "dotnet-json"
+scope = "source.json.dotnet"
+grammar = "json"
+file-types = ["slnf", "webmanifest"]
 auto-format = true
 formatter = { command = "razorforge-helix", args = ["%{buffer_name}"] }
 

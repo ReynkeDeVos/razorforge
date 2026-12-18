@@ -66,10 +66,10 @@ fn language(ext: &str) -> Option<Language> {
     Some(match ext {
         "cs" | "csx" => Language::CSharp,
         "razor" | "cshtml" => Language::Razor,
-        "csproj" | "vbproj" | "fsproj" | "slnx" | "proj" | "props" | "targets" | "xml" | "resx"
-        | "config" | "xaml" | "axaml" | "nuspec" | "runsettings" | "pubxml" => Language::Xml,
-        "js" | "mjs" | "cjs" | "ts" | "mts" | "cts" | "tsx" | "jsx" | "css" | "scss" | "html"
-        | "htm" | "json" | "jsonc" => Language::Web,
+        "csproj" | "slnx" | "proj" | "props" | "targets" | "xml" | "resx" | "config"
+        | "ruleset" | "dcproj" | "nuspec" | "runsettings" | "pubxml" => Language::Xml,
+        "js" | "mjs" | "cjs" | "ts" | "mts" | "cts" | "slnf" | "webmanifest" | "css" | "scss"
+        | "html" | "htm" | "json" | "jsonc" => Language::Web,
         _ => return None,
     })
 }
@@ -123,9 +123,20 @@ pub fn format(path: &Path, source: &str, width: Option<usize>) -> Result<String>
             let config_json = ext == "json"
                 && path.file_name().and_then(|n| n.to_str()).is_some_and(|n| {
                     n.starts_with("appsettings.")
-                        || matches!(n, "tsconfig.json" | "jsconfig.json" | "launchSettings.json")
+                        || matches!(
+                            n,
+                            "tsconfig.json"
+                                | "jsconfig.json"
+                                | "launchSettings.json"
+                                | "global.json"
+                        )
                 });
-            web::document(text, opts, if config_json { "jsonc" } else { &ext })
+            let syntax = match ext.as_str() {
+                "slnf" | "webmanifest" => "json",
+                _ if config_json => "jsonc",
+                _ => &ext,
+            };
+            web::document(text, opts, syntax)
         }
     }
     .map_err(anyhow::Error::msg)?;

@@ -13,4 +13,4 @@ For automatic formatting, enable **Editor: Format On Save** in the language's se
 }
 ```
 
-The formatter reads your current buffer, including unsaved edits. Save untitled buffers to a supported filename first. The extension supports C#, Razor, .NET project files, XML, XAML, HTML, CSS, SCSS, JavaScript, TypeScript, JSX, TSX, JSON and JSONC.
+The formatter reads your current buffer, including unsaved edits. Save untitled buffers to a supported filename first. The extension supports C#, Razor, .NET project files, XML, HTML, CSS, SCSS, JavaScript, TypeScript, solution filters and web manifests, JSON and JSONC.
