@@ -1,8 +1,10 @@
-# RazorForge demo audio
+# RazorForge demo and audio credits
 
-The demo uses real Ghostty captures with Zsh, Starship, tmux and LazyVim in Omarchy’s Gruvbox theme. A temporary project uses a 36-column limit, autoformat and extra Razor highlighting. The edit compresses typing and pauses to fit 18 seconds. The CLI time shown is a single run on two files.
+We recorded two saves in Ghostty with Zsh, Starship, tmux and LazyVim using Omarchy’s Gruvbox theme. The demo project uses a 42-column limit, autoformat and extra Razor highlighting. We animated the movement of the code between the actual before and after frames so you can follow the changes. The CLI time is from one run on two files.
 
-The original 160 BPM track uses synthesized breakbeats, bass, chords and arpeggios. The key and mouse sounds were synchronized to the edit.
+Both examples compiled with .NET 10 before and after formatting. On the [Razor example](../README.md#why-razorforge), RazorFmt 0.7.0 wrapped the button and formatted the method but left the click-handler lambda and inline CSS unchanged. We tested with `--split-code --wrap-attributes --max-line-length 42`.
+
+The original 144 BPM track uses synthesized breakbeats, bass, chords and arpeggios. The key and mouse sounds were synchronized to the edit.
 
 Two recordings from Freesound are available under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 

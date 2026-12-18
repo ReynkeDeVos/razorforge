@@ -4,9 +4,9 @@
 
 [Editor setup](#set-up-your-editor) · [CLI and CI](#cli-and-ci) · [Benchmarks](#how-fast-is-it) · [Releases](https://github.com/ReynkeDeVos/razorforge/releases)
 
-**Two saves and a clean check in 18 seconds.** Watch LazyVim format Razor and C# in Ghostty. Unmute for the mechanical keys and original soundtrack.
+**Watch what changes on save.** Follow a Blazor click handler, inline CSS and a C# method as they reformat in place. Unmute for the mechanical keys and original soundtrack.
 
-https://github.com/user-attachments/assets/d681890f-357e-4e48-81b5-44581a922c12
+https://github.com/user-attachments/assets/5253b1d6-2644-4dfc-815d-987b8d82c3b5
 
 [Demo and audio credits](docs/audio-credits.md)
 
@@ -19,31 +19,44 @@ The Rust binary includes [CSharpier](https://csharpier.com/)-inspired C# formatt
 <details>
 <summary><strong>Try the example from the video</strong></summary>
 
-The demo uses 36 columns so the line breaks fit on screen. With the CLI installed, paste this into a shell.
+The demo uses 42 columns to make wrapping easy to see. Paste this into a shell with RazorForge installed.
 
 ```sh
-razorforge --width 36 --stdin-filepath Orders.razor <<'RAZOR'
-<BuyButton Item="item" OnClick="Buy" Busy="busy" />
-@code { void Buy(){ Cart.Add(item,quantity,discount); } }
+razorforge --width 42 --stdin-filepath Orders.razor <<'RAZOR'
+<button class="add-two" @onclick="()=>Add(2)">
+    Add two. Total: $@(price*qty)
+</button>
+<style>
+.add-two{color:white;background:#222;}
+</style>
+@code {
+int qty=1,price=15;
+void Add(int n){qty+=n;}
+}
 RAZOR
 ```
 
 RazorForge prints the result without writing a file.
 
 ```razor
-<BuyButton
-    Item="item"
-    OnClick="Buy"
-    Busy="busy" />
+<button
+    class="add-two"
+    @onclick="() => Add(2)">
+    Add two. Total: $@(price * qty)
+</button>
+<style>
+    .add-two {
+        color: white;
+        background: #222;
+    }
+</style>
 @code
 {
-    void Buy()
+    int qty = 1, price = 15;
+
+    void Add(int n)
     {
-        Cart.Add(
-            item,
-            quantity,
-            discount
-        );
+        qty += n;
     }
 }
 ```
