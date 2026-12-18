@@ -1,14 +1,14 @@
 class Razorforge < Formula
   desc "Opinionated formatter for C#, Razor, MSBuild and web files"
   homepage "https://github.com/ReynkeDeVos/razorforge"
-  version "0.1.2"
+  version "0.1.3"
 
   if OS.linux? && Hardware::CPU.intel?
-    url "https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.2/razorforge-0.1.2-linux-x64.tar.gz"
-    sha256 "73227eb906e208de8f6758efc2dacef81af3e3056338323787f1fb467562c6a1"
+    url "https://github.com/ReynkeDeVos/razorforge/releases/download/v0.1.3/razorforge-0.1.3-linux-x64.tar.gz"
+    sha256 "1c92739a60411af6860a46851d9beecbee64f0f82f8607de51e420043dcfedea"
   else
-    url "https://github.com/ReynkeDeVos/razorforge/archive/refs/tags/v0.1.2.tar.gz"
-    sha256 "4f6b0b4879d066aa24f187864024e58b15ac7db8562ed2b7212f4cfe8c23d858"
+    url "https://github.com/ReynkeDeVos/razorforge/archive/refs/tags/v0.1.3.tar.gz"
+    sha256 "5198bafc0651974f11449774082f07967c87544137facf05cd6b57425a7ad6f5"
     depends_on "rust" => :build
   end
 
